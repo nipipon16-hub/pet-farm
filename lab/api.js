@@ -61,9 +61,26 @@
         { p_student: studentId, p_amount: amount, p_reason: reason, p_kind: kind });
       if (error) throw error;
       return data; // ยอดใหม่
+    },
+
+    async getShopItems() {
+      const { data, error } = await sb.from('shop_items').select('*').order('code');
+      if (error) throw error;
+      return data;
+    },
+
+    async buyHatchPotion() {
+      const { data, error } = await sb.rpc('buy_hatch_potion');
+      if (error) throw error;
+      return data; // { balance, pet_stage }
+    },
+
+    async teacherSetItem(code, price, active = true) {
+      const { error } = await sb.rpc('teacher_set_item', { p_code: code, p_price: price, p_active: active });
+      if (error) throw error;
     }
 
-    // ขั้นถัดไป: buyPotion(), submitLevel(levelNo, answers) ...
+    // ขั้นถัดไป: submitLevel(levelNo, answers) ...
   };
 
   window.LabAPI = SupabaseAPI;

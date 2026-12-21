@@ -69,6 +69,16 @@ ul.tests{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;font-size
     <p id="noLedger">ยังไม่มีรายการ</p>
   </section>
 
+  <section class="card" id="shop" hidden>
+    <h2>ร้านค้า</h2>
+    <div class="row" style="justify-content:space-between">
+      <div><b>🧪 <span id="potionName">ยาเร่งฟัก</span></b> — <span id="potionPrice">?</span> แต้ม<br>
+        <small style="color:var(--muted)">ฟักไข่เป็นขั้น 1 ทันที (ใช้ได้เฉพาะตอนยังเป็นไข่)</small></div>
+      <button id="btnBuy">ซื้อ</button>
+    </div>
+    <p id="shopMsg"></p>
+  </section>
+
   <section class="card" id="tests" hidden>
     <h2>ทดสอบความปลอดภัย (ลองโกงระบบด้วยตัวเอง)</h2>
     <p>ปุ่มนี้จะพยายามทำสิ่งที่นักเรียนไม่ควรทำได้ ทุกข้อควรขึ้น <span class="pass">กันได้ ✓</span></p>
@@ -88,12 +98,20 @@ ul.tests{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;font-size
       <button id="btnAdd">บันทึก</button>
     </div>
     <p id="fMsg"></p>
+    <h2 style="margin-top:18px">ตั้งค่าร้านค้า</h2>
+    <div class="row">
+      <span>ราคายาเร่งฟัก</span>
+      <input id="tPrice" type="number" min="1" max="1000" style="width:90px">
+      <label><input id="tActive" type="checkbox"> เปิดขาย</label>
+      <button id="btnPrice">บันทึกราคา</button>
+    </div>
+    <p id="tMsg"></p>
   </section>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=3"></script>
-<script src="api.js?v=3"></script>
+<script src="config.js?v=4"></script>
+<script src="api.js?v=4"></script>
 <script>
 const $ = id => document.getElementById(id);
 const show = (id, on = true) => { $(id).hidden = !on; };
@@ -113,7 +131,7 @@ function fail(msg) { $('err').textContent = msg; show('err'); }
 })();
 
 async function render(session) {
-  show('login', !session); show('me', !!session); show('tests', !!session); show('teacher', false); show('points', false);
+  show('login', !session); show('me', !!session); show('tests', !!session); show('teacher', false); show('points', false); show('shop', false);
   if (!session) return;
   try {
     const p = await LabAPI.getMyProfile();
@@ -123,6 +141,8 @@ async function render(session) {
       `<dt>บทบาท</dt><dd>${p.role === 'teacher' ? 'ครู' : 'นักเรียน'}</dd>` +
       `<dt>ไข่สายพันธุ์</dt><dd>หมายเลข ${p.egg_species} / 10</dd>` +
       `<dt>ขั้นการเติบโต</dt><dd>${p.pet_stage === 0 ? 'ยังเป็นไข่' : 'ขั้น ' + p.pet_stage}</dd>`;
+    $('egg').textContent = ['🥚', '🐣', '🐥', '🐤', '🐔', '🦚'][p.pet_stage] || '🥚';
+    const potion = (await LabAPI.getShopItems()).find(i => i.code === 'hatch_potion');
     if (p.role === 'student') {
       $('bal').textContent = await LabAPI.getPointBalance();
       const led = await LabAPI.getMyLedger();
@@ -131,6 +151,13 @@ async function render(session) {
         `<tr><td>${new Date(l.created_at).toLocaleDateString('th-TH')}</td><td>${KIND[l.kind] || l.kind}: ${esc(l.reason)}</td>` +
         `<td style="text-align:right;color:${l.amount > 0 ? 'var(--ok)' : 'var(--bad)'}">${l.amount > 0 ? '+' : ''}${l.amount}</td></tr>`).join('');
       show('noLedger', !led.length); show('points');
+      if (potion) {
+        $('potionName').textContent = potion.name; $('potionPrice').textContent = potion.price;
+        const bal = +$('bal').textContent;
+        $('btnBuy').disabled = !potion.active || p.pet_stage !== 0 || bal < potion.price; // แค่ช่วย UX — ตัวตัดสินจริงคือฐานข้อมูล
+        $('btnBuy').textContent = !potion.active ? 'ปิดขาย' : p.pet_stage !== 0 ? 'ฟักแล้ว' : bal < potion.price ? 'แต้มไม่พอ' : 'ซื้อ';
+        show('shop');
+      }
     }
     if (p.role === 'teacher') {
       const rows = await LabAPI.listProfiles();
@@ -139,6 +166,7 @@ async function render(session) {
         `<tr><td>${esc(r.email)}</td><td>${esc(r.full_name)}</td><td>${r.role === 'teacher' ? 'ครู' : 'นักเรียน'}</td><td>${r.egg_species}</td><td>${r.pet_stage}</td><td>${bals[i] ?? '-'}</td></tr>`).join('');
       $('fStudent').innerHTML = rows.filter(r => r.role === 'student')
         .map(r => `<option value="${r.id}">${esc(r.full_name || r.email)}</option>`).join('') || '<option value="">(ยังไม่มีนักเรียนล็อกอิน)</option>';
+      if (potion) { $('tPrice').value = potion.price; $('tActive').checked = potion.active; }
       show('teacher');
     }
   } catch (e) { fail('โหลดข้อมูลไม่ได้: ' + e.message); }
@@ -180,6 +208,12 @@ async function runTests() {
   // 9) แก้รายการแต้มเก่าให้มากขึ้น
   r = await sb.from('point_ledger').update({ amount: 100 }).eq('student_id', user.id).select();
   add('แก้ตัวเลขแต้มในรายการเก่า', !!r.error || !r.data?.length, r.error?.message);
+  // 10) แก้ราคายาเร่งฟักเป็น 1 แต้ม
+  r = await sb.from('shop_items').update({ price: 1 }).eq('code', 'hatch_potion').select();
+  add('แก้ราคาสินค้าในร้านเอง', !!r.error || !r.data?.length, r.error?.message);
+  // 11) เรียกฟังก์ชันตั้งราคาของครู
+  r = await sb.rpc('teacher_set_item', { p_code: 'hatch_potion', p_price: 1 });
+  add('เรียกฟังก์ชันตั้งราคาของครู', !!r.error || me.role === 'teacher', me.role === 'teacher' ? 'ข้าม: บัญชีนี้เป็นครู' : r.error?.message);
   render((await sb.auth.getSession()).data.session);
 }
 
@@ -194,6 +228,20 @@ async function runTests() {
       $('fMsg').textContent = 'บันทึกแล้ว ยอดใหม่ ' + nb + ' แต้ม'; $('fReason').value = '';
       render(await LabAPI.getSession());
     } catch (e) { $('fMsg').textContent = 'ไม่สำเร็จ: ' + e.message; }
+  };
+  $('btnBuy').onclick = async () => {
+    $('btnBuy').disabled = true; $('shopMsg').textContent = 'กำลังซื้อ...';
+    try {
+      const r = await LabAPI.buyHatchPotion();
+      $('shopMsg').textContent = 'ฟักแล้ว! 🐣 เหลือ ' + r.balance + ' แต้ม';
+    } catch (e) { $('shopMsg').textContent = 'ซื้อไม่สำเร็จ: ' + e.message; }
+    render(await LabAPI.getSession());
+  };
+  $('btnPrice').onclick = async () => {
+    try {
+      await LabAPI.teacherSetItem('hatch_potion', parseInt($('tPrice').value, 10), $('tActive').checked);
+      $('tMsg').textContent = 'บันทึกแล้ว';
+    } catch (e) { $('tMsg').textContent = 'ไม่สำเร็จ: ' + e.message; }
   };
   $('btnTest').onclick = () => runTests().catch(e => fail(e.message));
   LabAPI.onAuthChange(render);
