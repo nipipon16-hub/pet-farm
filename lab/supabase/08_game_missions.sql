@@ -318,11 +318,12 @@ begin
   select * into v_pt from public.level_parts where level_no = p_level and part_key = p_part;
   if not found then raise exception 'bad_part'; end if;
   if v_me.role <> 'student' then return jsonb_build_object('ok', true, 'teacher', true); end if;
+  if p_content is null or jsonb_typeof(p_content) <> 'object' then raise exception 'bad_content'; end if;
   v_text := trim(coalesce(p_content->>'text', ''));
-  if char_length(v_text) < v_pt.min_chars then raise exception 'too_short'; end if;
-  if char_length(v_text) > 5000 or pg_column_size(p_content) > 20000 then raise exception 'too_long'; end if;
-  insert into public.level_part_subs (student_id, level_no, part_key, content)
-  values (v_me.id, p_level, p_part, jsonb_build_object('prompt', left(coalesce(p_content->>'prompt', ''), 500), 'text', v_text))
+  if char_length(v_text) < v_pt.min_chars then raise exception 'too_short'; end if;              -- งานเขียน
+  if char_length(v_text) > 5000 or pg_column_size(p_content) > 30000 then raise exception 'too_long'; end if;
+  insert into public.level_part_subs (student_id, level_no, part_key, content)   -- เก็บทั้งก้อน (เช่น การ์ดหน้าร้านด่าน 12)
+  values (v_me.id, p_level, p_part, p_content)
   returning id into v_id;
   return jsonb_build_object('ok', true, 'id', v_id);
 end;

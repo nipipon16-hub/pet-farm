@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<!-- ด่าน 6 โต๊ะออกแบบ: ย้ายจาก GameL6 (Apps Script) มาใช้ Supabase · เปลี่ยนเฉพาะตัวเชื่อมเซิร์ฟเวอร์ (GB) และ 2 จุดในโค้ดด่าน -->
+<!-- ด่าน 6 โต๊ะออกแบบ: ย้ายจาก GameL6 (Apps Script) มาใช้ Supabase · เปลี่ยนเฉพาะตัวเชื่อมเซิร์ฟเวอร์ (GB) และจุดส่งคำตอบให้เซิร์ฟเวอร์ตรวจ -->
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -282,7 +282,7 @@ window.GB = (function(){
   const CFG = window.LAB_CONFIG || {};
   const sb = (window.supabase && CFG.SUPABASE_URL) ? window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY) : null;
   const online = !!sb;
-  const LAB = new URL('../', location.href).href;           // หน้าหลักของระบบทดลอง (ใช้เป็นปุ่ม "แผนที่")
+  const LAB = new URL('../', location.href).href;           // หน้าหลักของระบบทดลอง (ปุ่ม "แผนที่")
   const rpc = async (name, args) => { const { data, error } = await sb.rpc(name, args); if(error) throw new Error(error.message); return data; };
   const call = async (fn, arg) => {
     if(!online) throw new Error('offline');
@@ -301,10 +301,11 @@ window.GB = (function(){
       case 'game_answer':   return rpc('game_answer', { p_level: a.p_level, p_mission: a.p_mission, p_item: a.p_item, p_answer: a.p_answer });
       case 'game_new_run':  return rpc('game_new_run', { p_level: a.p_level });
       case 'game_file':     return '';
+      case 'game_market': case 'game_buy': throw new Error('market_soon');
       default: throw new Error('unknown ' + fn);
     }
   };
-  const ERR = { too_short:'งานสั้นเกินไป เขียนเพิ่มอีกนิด', bad_item:'ข้อนี้ไม่มีในระบบ ลองโหลดหน้าใหม่', not_open:'ด่านนี้ยังไม่เปิดนะ รอคาบของด่านนี้ก่อน', not_allowed:'ยังไม่ได้เข้าสู่ระบบ หรือบัญชีนี้ใช้เล่นไม่ได้ กด "กลับแผนที่" แล้วเข้าสู่ระบบด้วยบัญชีโรงเรียน', state_too_big:'ข้อมูลใหญ่เกินไป ลองใช้รูปน้อยลง', content_too_big:'งานที่ส่งใหญ่เกินไป ลองใช้รูปน้อยลง', file_too_big:'รูปใหญ่เกินไป', student_not_found:'ยังไม่มีชื่อในระบบ เข้าหน้าฟาร์มสัตว์เลี้ยงกรอกข้อมูลก่อนนะ', own_product:'ซื้อผลงานตัวเองไม่ได้นะ', already_bought:'ซื้อชิ้นนี้ไปแล้ว', not_enough_coins:'เหรียญไม่พอ', comment_short:'เขียนคำแนะนำให้ยาวขึ้นอีกนิด', not_found:'ไม่พบผลงานนี้ ลองรีเฟรชตลาด' };
+  const ERR = { market_soon:'ตลาดนัดผลงานยังไม่เปิดในระบบทดลอง', too_short:'งานสั้นเกินไป เขียนเพิ่มอีกนิด', bad_item:'ข้อนี้ไม่มีในระบบ ลองโหลดหน้าใหม่', not_open:'ด่านนี้ยังไม่เปิดนะ รอคาบของด่านนี้ก่อน', not_allowed:'ยังไม่ได้เข้าสู่ระบบ หรือบัญชีนี้ใช้เล่นไม่ได้ กด "กลับแผนที่" แล้วเข้าสู่ระบบด้วยบัญชีโรงเรียน', state_too_big:'ข้อมูลใหญ่เกินไป ลองใช้รูปน้อยลง', content_too_big:'งานที่ส่งใหญ่เกินไป ลองใช้รูปน้อยลง', file_too_big:'รูปใหญ่เกินไป', student_not_found:'ยังไม่มีชื่อในระบบ เข้าหน้าฟาร์มสัตว์เลี้ยงกรอกข้อมูลก่อนนะ', own_product:'ซื้อผลงานตัวเองไม่ได้นะ', already_bought:'ซื้อชิ้นนี้ไปแล้ว', not_enough_coins:'เหรียญไม่พอ', comment_short:'เขียนคำแนะนำให้ยาวขึ้นอีกนิด', not_found:'ไม่พบผลงานนี้ ลองรีเฟรชตลาด' };
   const errText = e => { const m = String((e && e.message) || e || ''); const k = Object.keys(ERR).find(x => m.indexOf(x) >= 0); return k ? ERR[k] : ('เชื่อมต่อไม่สำเร็จ' + (m && m!=='offline' ? ' (' + m.replace(/^Error:\s*/,'').slice(0,90) + ')' : '')); };
   let ctx = null, base = '', timer = null, pend = null;
   const css = document.createElement('style');
@@ -433,7 +434,7 @@ window.GB = (function(){
   window.addEventListener('beforeunload', () => { if(pend !== null) flush(); });
   window.addEventListener('error', e => { try{ toast('เกิดข้อผิดพลาด: ' + (e.message||'ไม่ทราบสาเหตุ') + ' (ส่งภาพหน้าจอให้ครูได้)'); }catch(_){} });
   window.addEventListener('unhandledrejection', e => { const m=String((e.reason&&e.reason.message)||e.reason||''); if(m && m!=='offline') try{ toast('เกิดข้อผิดพลาด: ' + m); }catch(_){} });
-  // ส่งคำตอบทีละข้อให้เซิร์ฟเวอร์ตรวจ (คะแนนจริงมาจากตรงนี้) · ส่งไม่สำเร็จจะลองใหม่อัตโนมัติ
+  // ส่งคำตอบแรกของแต่ละข้อให้เซิร์ฟเวอร์ตรวจ (คะแนนจริงมาจากตรงนี้) · ส่งไม่สำเร็จจะลองใหม่อัตโนมัติ
   const ansQ = [];
   async function answer(mid, qid, value){
     if(!online || (ctx && ctx.teacher)) return;
@@ -710,7 +711,7 @@ function quiz(el, o){
       <div class="foot"><span class="left"></span><button class="btn" id="mgnext" hidden>${i < o.items.length - 1 ? 'ข้อต่อไป' : 'ไปต่อ'}</button></div>`;
     el.querySelectorAll('.mg-o').forEach(b => b.onclick = () => {
       const k = +b.dataset.k, ok = k === it.a;
-      if(ON() && G.q[o.mid + ':' + qid] === undefined) GB.answer(o.mid, qid, k);   // ให้เซิร์ฟเวอร์ตรวจคำตอบแรกของข้อนี้
+      if(ON() && G.q[o.mid + ':' + qid] === undefined) GB.answer(o.mid, qid, k);   // เซิร์ฟเวอร์ตรวจ
       mark(o.mid, qid, ok ? 1 : 0);
       if(ok){
         b.classList.add('ok'); el.querySelectorAll('.mg-o').forEach(x => x.disabled = true);
@@ -744,6 +745,7 @@ function sortTap(el, o){
     el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const p = +b.dataset.a; pool.push(ans[p]); ans[p] = null; checked = null; draw(); });
     el.querySelector('#mgchk').onclick = () => {
       checked = ans.map((k, p) => k === p);
+      if(first) ans.forEach((k, p) => { if(ON() && G.q[o.mid + ':' + 'p' + p] === undefined) GB.answer(o.mid, 'p' + p, k); });   // เซิร์ฟเวอร์ตรวจ
       if(first){ checked.forEach((ok, p) => mark(o.mid, 'p' + p, ok ? 1 : 0)); first = false; }
       if(checked.every(Boolean)){ done = true; draw(); fbTo(el, `<b>เรียงถูกทั้งหมด</b> ${o.why || ''}`); el.querySelector('#mgnext').focus(); return; }
       const right = checked.filter(Boolean).length;
@@ -769,6 +771,7 @@ function pickMany(el, o){
     el.querySelectorAll('.mg-pk').forEach(b => b.onclick = () => { const k = +b.dataset.k; sel.has(k) ? sel.delete(k) : sel.add(k); draw(); });
     el.querySelector('#mgchk').onclick = () => {
       const res = o.items.map((it, k) => sel.has(k) === !!it.pick);
+      if(first) o.items.forEach((it, k) => { if(ON() && G.q[o.mid + ':' + 'k' + k] === undefined) GB.answer(o.mid, 'k' + k, sel.has(k)); });   // เซิร์ฟเวอร์ตรวจ
       if(first){ res.forEach((ok, k) => mark(o.mid, 'k' + k, ok ? 1 : 0)); first = false; }
       if(res.every(Boolean)){ done = true; draw(true); fbTo(el, `<b>ถูกต้องทั้งหมด</b> ${o.why || ''}`); el.querySelector('#mgnext').onclick = o.onDone; el.querySelector('#mgnext').focus(); }
       else { draw(true); fbTo(el, `<b>ยังไม่ครบ</b> ข้อที่ขึ้นสีแดงคือยังเลือกไม่ถูก ลองแก้แล้วตรวจอีกครั้ง`, true); }
@@ -794,6 +797,7 @@ function fill(el, o){
     el.querySelector('#mgchk').onclick = () => {
       if(vals.some(v => v === '')){ fbTo(el, 'เลือกให้ครบทุกช่องก่อน', true); return; }
       const res = o.blanks.map((b, j) => String(vals[j]) === String(b.a));
+      if(first) o.blanks.forEach((b, j) => { if(ON() && G.q[o.mid + ':' + 'b' + j] === undefined) GB.answer(o.mid, 'b' + j, String(vals[j])); });   // เซิร์ฟเวอร์ตรวจ
       if(first){ res.forEach((ok, j) => mark(o.mid, 'b' + j, ok ? 1 : 0)); first = false; }
       if(res.every(Boolean)){ done = true; draw(true); fbTo(el, `<b>ถูกต้องทั้งหมด</b> ${o.why || ''}`); }
       else { draw(true); fbTo(el, `<b>ถูก ${res.filter(Boolean).length} จาก ${res.length} ช่อง</b> ช่องสีแดงลองเลือกใหม่`, true); }
@@ -818,6 +822,7 @@ function place(board, el, o){
       if(!pick){ fbTo(el, 'แตะเลือกชิ้นส่วนในรายการก่อน แล้วค่อยแตะช่องที่จะวาง', true); return; }
       const p = o.parts.find(x => x.id === pick);
       const ok = p.kind === s.accept;
+      if(!tried[s.id]){ if(ON() && G.q[o.mid + ':' + s.id] === undefined) GB.answer(o.mid, s.id, p.kind); }   // เซิร์ฟเวอร์ตรวจ
       if(!tried[s.id]){ tried[s.id] = 1; mark(o.mid, s.id, ok ? 1 : 0); }
       if(ok){ filled[s.id] = p.id; pick = null; fbTo(el, `<b>ถูกที่</b> ${s.why || ''}`); }
       else { shake(b); fbTo(el, `<b>ไม่ใช่ช่องนี้</b> ${p.why || s.miss || 'ลองดูรูปร่างของช่องอีกครั้ง'}`, true); }

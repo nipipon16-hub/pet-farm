@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<!-- ด่าน 9 สำนักพิมพ์: ย้ายจาก GameL9 (Apps Script) มาใช้ Supabase · เปลี่ยนเฉพาะตัวเชื่อมเซิร์ฟเวอร์ (GB) และจุดส่งคำตอบให้เซิร์ฟเวอร์ตรวจ -->
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>สำนักพิมพ์</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#E9EEF5; --card:#FFFFFF; --ink:#1C2236; --muted:#5C6680; --line:#D5DDE9;
+  --ok:#1E9E64; --bad:#E04256; --coin:#F2A900; --accent:#2F5DA8; --warn:#E08E00;
+  color-scheme:light; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10162A;--card:#1A2340;--ink:#EAF0FA;--muted:#A2AECB;--line:#2C3A5E;--accent:#82A8EE;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10162A;--card:#1A2340;--ink:#EAF0FA;--muted:#A2AECB;--line:#2C3A5E;--accent:#82A8EE;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Sarabun","Leelawadee UI",Tahoma,sans-serif;font-size:17px;line-height:1.55;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--card)}
+h1,h2,h3,.f{font-family:"Mitr","Sarabun",sans-serif;font-weight:500;line-height:1.25;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--coin);outline-offset:3px}
+.wrap{max-width:640px;margin:0 auto;padding:0 12px 40px}
+.hud{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+.hud-in{max-width:640px;margin:0 auto;padding:10px 14px;display:flex;align-items:center;gap:10px}
+.hud h1{font-size:1.05rem;flex:1}
+.pts{font-family:Mitr,sans-serif;background:var(--bg);border-radius:20px;padding:2px 12px}
+.steps{display:flex;gap:4px;max-width:640px;margin:0 auto;padding:0 14px 10px}
+.steps span{flex:1;text-align:center;font-family:Mitr,sans-serif;font-size:.76rem;padding:2px 0;border-radius:8px;background:var(--bg);color:var(--muted)}
+.steps span.now{background:var(--ink);color:var(--card)}
+.steps span.past{color:var(--ok)}
+.scene{position:relative;margin-top:14px;border-radius:20px;overflow:hidden;box-shadow:0 6px 0 rgba(0,0,0,.12);background:#2B2F3E}
+.scene svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.panel{background:var(--card);border-radius:18px;padding:16px;margin-top:14px;border:1px solid var(--line)}
+.panel h2{font-size:1.15rem;margin-bottom:6px}
+.muted{color:var(--muted)}
+.news{border-left:4px solid var(--coin);padding:4px 12px;margin:8px 0;font-size:.98rem}
+.btn{border:0;border-radius:14px;padding:11px 22px;background:var(--ok);color:#fff;font-family:Mitr,sans-serif;font-size:1rem;box-shadow:0 5px 0 #137A4B}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #137A4B}
+.btn:disabled{background:#AAB4C8;box-shadow:0 5px 0 #8691A8;cursor:not-allowed}
+.btn.alt{background:var(--bg);color:var(--ink);box-shadow:0 5px 0 var(--line)}
+.btn.sm{padding:7px 14px;font-size:.92rem}
+.foot{display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+.foot .left{flex:1;font-family:Mitr,sans-serif}
+.fb{margin-top:10px;min-height:1.4em;font-family:Mitr,sans-serif;font-size:.95rem}
+.ctrl{display:flex;align-items:center;gap:10px;margin-top:10px}
+.ctrl input[type=range]{flex:1;accent-color:var(--accent)}
+.ctrl .clk{font-family:Mitr,sans-serif;min-width:5.2ch;text-align:right}
+.types{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+.types button{border:0;border-radius:12px;background:var(--bg);padding:9px 10px;text-align:left;box-shadow:0 3px 0 var(--line);font-size:.95rem}
+.types button.normal{grid-column:1/-1;text-align:center}
+.found{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.found span{font-size:.82rem;border-radius:10px;padding:2px 10px;background:var(--bg)}
+.res{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.res:last-child{border-bottom:0}
+.res .mk{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600;font-size:.9rem}
+.sheet{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:.95rem;margin-top:8px;padding:10px 12px;background:var(--bg);border-radius:12px}
+.sheet .n{font-family:Mitr,sans-serif;text-align:right}
+.palette{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.palette button{border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:6px 10px;display:flex;align-items:center;gap:6px;font-size:.92rem}
+.palette button.sel{border-color:var(--accent);background:var(--card);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.palette i{width:14px;height:14px;border-radius:4px;display:inline-block}
+.opts{display:grid;gap:8px;margin-top:8px}
+.opt{text-align:left;border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:10px 12px}
+.opt.sel{border-color:var(--accent);background:var(--card);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.opt:disabled{opacity:.5;cursor:not-allowed}
+.people{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.pp{border:2px solid var(--line);background:var(--bg);border-radius:16px;padding:6px 4px 8px;text-align:center;font-size:.85rem;line-height:1.3}
+.pp svg{width:64px;height:72px;display:block;margin:0 auto}
+.pp b{display:block;font-family:Mitr,sans-serif;font-weight:500}
+.pp.sel{border-color:var(--accent);background:var(--card);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.pp:disabled{opacity:.45}
+.chat{display:flex;flex-direction:column;gap:8px;margin-top:10px;max-height:340px;overflow-y:auto;padding:4px}
+.bub{max-width:85%;padding:8px 12px;border-radius:16px;font-size:.96rem;line-height:1.45}
+.bub.me{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:4px}
+.bub.them{align-self:flex-start;background:var(--bg);border-bottom-left-radius:4px}
+.qcards{display:grid;gap:8px;margin-top:10px}
+.qcards button{border:0;border-radius:12px;background:var(--bg);padding:9px 12px;text-align:left;box-shadow:0 3px 0 var(--line);font-size:.95rem}
+.note{display:flex;gap:8px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.note p{margin:0;flex:1 1 260px;font-size:.96rem}
+.note p small{display:block;color:var(--muted)}
+.seg{display:flex;gap:6px}
+.seg button{border:2px solid var(--line);background:var(--card);border-radius:10px;padding:4px 10px;font-family:Mitr,sans-serif;font-size:.85rem}
+.seg button.on{border-color:var(--accent);background:var(--accent);color:#fff}
+label{display:block;font-weight:600;margin-top:12px}
+input[type=text],textarea{width:100%;border:2px solid var(--line);border-radius:12px;padding:9px 10px;font:inherit;background:var(--bg);color:var(--ink)}
+textarea{min-height:80px}
+.hint{font-size:.85rem;margin-top:3px}
+.big{font-family:Mitr,sans-serif;font-size:2.4rem;font-weight:600;line-height:1}
+.stars{font-size:2.6rem;letter-spacing:4px;color:var(--coin)}
+.stars .off{color:var(--line)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.palette button{display:flex}
+.report{margin-top:16px}
+.rp{background:#fff;color:#1C2236;font-family:"Sarabun",serif;font-size:16px;line-height:1.7;padding:36px 32px;margin-top:12px;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.15);min-height:300px}
+.rp h2{font-family:"Sarabun",serif;font-weight:600;font-size:1.25rem;text-align:center;margin:18px 0 10px;color:#1C2236}
+.rp h3{font-family:"Sarabun",serif;font-weight:600;font-size:1.05rem;margin:12px 0 6px;color:#1C2236}
+.rp.cover{text-align:center;min-height:520px}
+.rt{border-collapse:collapse;width:100%;font-size:.95rem;margin:8px 0 12px}
+.rt th,.rt td{border:1px solid #999;padding:6px 8px;text-align:left;color:#1C2236}
+@media print{
+  body{background:#fff}
+  body::before,.noprint,.hud{display:none!important}
+  .wrap{max-width:none;padding:0}
+  .rp{box-shadow:none;margin:0;border-radius:0;page-break-after:always;padding:2cm}
+}
+
+/* ===== ชุดมินิเกม ===== */
+.mg-lead{margin:0 0 8px;font-size:.95rem}
+.mg-q{margin:4px 0 8px;font-size:1.05rem;line-height:1.55}
+.mg-prog{display:flex;align-items:center;gap:5px;margin-bottom:6px}
+.mg-prog i{width:22px;height:6px;border-radius:3px;background:var(--line)}
+.mg-prog i.done{background:var(--ok)}.mg-prog i.now{background:var(--accent)}
+.mg-prog span{margin-left:auto;font-family:Mitr,sans-serif;font-size:.85rem;color:var(--muted)}
+.mg-pic{background:#fff;border-radius:12px;padding:6px;margin:4px 0 6px;text-align:center}
+.mg-pic svg{max-width:100%;height:auto;max-height:180px}
+.mg-opts{display:grid;gap:8px}
+.mg-opts.grid{grid-template-columns:repeat(2,1fr)}
+.mg-opts.grid .opt{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:6px}
+.mg-opts.grid .opt svg{width:100%;height:auto;max-height:110px;background:#fff;border-radius:8px}
+.opt.mg-o,.opt.mg-pk,.mg-pool .opt,.mg-part,.mg-start .opt{cursor:pointer;color:var(--ink);font:inherit;font-size:.98rem;line-height:1.45}
+.opt.ok{border-color:#1E9E64!important;background:#E3F6EC!important;color:#14532D!important}
+.opt.no{border-color:#E04256!important;background:#FDE3E8!important;color:#7A1426!important}
+.opt:disabled{cursor:default}
+.mg-o.no:disabled{opacity:.75}
+.mg-fb{min-height:1.4em;margin-top:8px;font-size:.96rem;line-height:1.5;border-radius:10px}
+.mg-fb.good{background:#E3F6EC;color:#14532D;padding:6px 10px}
+.mg-fb.bad{background:#FFF1D6;color:#7A4A00;padding:6px 10px}
+.mg-fb:empty{padding:0;background:none}
+.shake{animation:mgsh .35s}
+@keyframes mgsh{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.mg-ans{list-style:none;counter-reset:a;margin:0;padding:0;display:grid;gap:4px}
+.mg-ans li{counter-increment:a;display:flex;align-items:center;gap:8px;min-height:34px;border:2px dashed var(--line);border-radius:10px;padding:1px 6px 1px 4px;background:var(--card)}
+.mg-ans li::before{content:counter(a);flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;font-family:Mitr,sans-serif;font-size:.85rem}
+.mg-ans li.fill{border-style:solid}
+.mg-ans li.ok{border-color:#1E9E64;background:#E3F6EC}.mg-ans li.no{border-color:#E04256;background:#FDE3E8}
+.mg-ans li button{flex:1;text-align:left;border:0;background:none;font:inherit;color:inherit;padding:2px 4px;cursor:pointer;font-size:.95rem}
+.mg-ans li .muted{font-size:.88rem}
+.mg-pool{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.mg-pool .opt{flex:1 1 45%;padding:5px 9px;font-size:.93rem}
+.mg-pk{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.mg-box{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--line);background:#fff;display:grid;place-items:center;color:#1E88E5;font-weight:700;font-size:.9rem}
+.mg-pk.sel .mg-box{border-color:var(--accent)}
+.mg-why{flex-basis:100%;display:block;font-size:.86rem;opacity:.9}
+.mg-doc{background:#fff;color:#1C2236;border-radius:12px;padding:12px 14px;line-height:2.2;border:1px solid var(--line)}
+.mg-sel{font:inherit;font-size:.95rem;border:2px solid #9FB4D6;border-radius:8px;padding:2px 4px;background:#F4F8FF;color:#1C2236;max-width:100%}
+.mg-sel.ok{border-color:#1E9E64;background:#E3F6EC}.mg-sel.no{border-color:#E04256;background:#FDE3E8}
+.mg-parts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.mg-part{display:flex;align-items:center;gap:8px;text-align:left;padding:6px 8px}
+.mg-part.sel{border-color:var(--accent)!important;box-shadow:0 0 0 3px rgba(30,136,229,.3)}
+.mg-ic{flex:none;width:44px;height:30px;display:grid;place-items:center}
+.mg-ic svg{max-width:44px;max-height:30px}
+.mg-start{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.mg-start .opt{padding:5px 10px;font-size:.9rem}
+.mgboard{background:var(--card)!important;border:1px solid var(--line);padding:10px;box-shadow:none!important}
+.mg-stage{position:relative;width:100%;aspect-ratio:var(--ar);background:#fff;border-radius:12px;overflow:hidden;margin:0 auto}
+.mg-stage>svg{position:absolute;inset:0;width:100%;height:100%}
+.mg-slot{position:absolute;border:2.5px dashed #7E93B8;background:rgba(232,240,252,.75);border-radius:8px;display:grid;place-items:center;padding:2px;font-family:Mitr,sans-serif;font-size:.8rem;color:#3B4C6B;cursor:pointer;overflow:hidden}
+.mg-slot.ready{border-color:#1E88E5;background:rgba(220,236,255,.9);animation:mgpulse 1.2s infinite}
+.mg-slot.fill{border:2px solid #1E9E64;background:rgba(227,246,236,.95);color:#14532D;cursor:default}
+.mg-slot svg{width:100%;height:100%}
+@keyframes mgpulse{50%{box-shadow:0 0 0 4px rgba(30,136,229,.25)}}
+.mg-done{display:flex;align-items:center;gap:14px;background:#E3F6EC;color:#14532D;border-radius:14px;padding:10px 14px}
+.mg-badge{width:84px;flex:none}
+.mg-done h3{font-size:1.15rem;margin:0}.mg-done p{margin:2px 0 0}
+.kjsay{display:flex;gap:12px;align-items:flex-end}
+.kjsay .kjf{width:130px;flex:none}
+.kjsay .bb{position:relative;flex:1;background:#fff;color:#1C2236;border:2px solid #1E88E5;border-radius:18px;padding:14px 16px;font-size:1.05rem;line-height:1.65;margin-bottom:30px;min-height:110px}
+.kjsay .bb::after{content:"";position:absolute;left:-14px;bottom:22px;border:8px solid transparent;border-right:14px solid #1E88E5}
+.dots{display:flex;gap:6px;justify-content:center;margin-top:6px}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.dots i.on{background:#1E88E5}
+.mg-table{width:100%;border-collapse:collapse;font-size:.92rem;background:#fff;color:#1C2236;border-radius:10px;overflow:hidden}
+.mg-table th,.mg-table td{border:1px solid #D5DDE9;padding:5px 7px;text-align:center}
+.mg-table th{background:#EEF3FA;font-family:Mitr,sans-serif;font-weight:500}
+.mg-table td:first-child,.mg-table th:first-child{text-align:left}
+@media (min-width:901px) and (min-height:541px){
+  .fitg .fcol>.mgboard{flex:1 1 auto!important;min-height:0;display:flex;align-items:center;justify-content:center;margin:0}
+  .fitg .mgboard .mg-stage{width:min(100%,calc((100dvh - 120px) * var(--arn)))}
+  .fitg .mg-pic svg{max-height:150px}
+}
+</style>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<style id="fitcss">/* ===== fit-to-screen layout (laptop / Chromebook) ===== */
+@media (min-width:901px) and (min-height:541px){
+  body.fitg{height:100dvh;overflow:hidden;padding-bottom:0!important}
+  body.fitg::before{display:none}
+  .fitg .hud{position:relative;top:0;display:flex;align-items:center;gap:14px;height:56px;padding:0 170px 0 16px;border-bottom:1px solid var(--line)}
+  body.fitg:has(.gb-home) .hud{padding-left:118px}
+  .fitg .hud-in{flex:none;max-width:none;margin:0;padding:0;gap:10px}
+  .fitg .hud h1{flex:none;font-size:1.02rem}
+  .fitg .steps{flex:1;max-width:620px;margin:0;padding:0}
+  .fitg main.wrap{max-width:none;height:calc(100dvh - 56px);padding:12px 16px;margin:0;overflow:hidden}
+  .fitg .fstage{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:14px;height:100%;max-width:1440px;margin:0 auto;transform-origin:top center}
+  .fitg .fstage.one{grid-template-columns:minmax(0,780px);justify-content:center}
+  .fitg .fcol{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:hidden}
+  .fitg .fcol.scroll{overflow:auto;padding-right:4px}
+  .fitg .fcol>.panel,.fitg .fcol>.scene,.fitg .fcol>.mapbox,.fitg .fcol>.foot{margin-top:0!important;flex:none}
+  .fitg .fcol>.scene,.fitg .fcol>.mapbox{align-self:center;width:100%}
+  .fitg .fcol>.scene svg,.fitg .fcol>.mapbox svg{max-height:calc(100dvh - 96px)}
+  .fitg .fcol>.fhide{display:none!important}
+  .fitg .fcol>.scene.fmini svg{max-height:130px}
+  .fitg .fcol>.scene.fmini{background:transparent;box-shadow:none}
+  .fitg .fcont{border-top-left-radius:18px}
+
+  /* compact spacing in fit mode */
+  .fitg .panel{padding:12px 14px;border-radius:16px}
+  .fitg .fcol{gap:8px}
+  .fitg .panel h2{font-size:1.06rem;margin-bottom:4px}
+  .fitg .panel p{margin:4px 0}
+  .fitg textarea{min-height:64px}
+  .fitg .news{margin:4px 0;padding:3px 10px}
+  .fitg .foot{margin-top:8px}
+  .fitg .res{padding:6px 0}
+  .fitg .opt{padding:8px 10px}
+  .fitg label{margin-top:8px}
+  /* lists of option cards become 2-column grids */
+  .fitg .panel:has(> .opt[data-iv]),.fitg .panel:has(> .opt[data-ip]){display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;align-content:start}
+  .fitg .panel:has(> .opt[data-iv]) > :not(.opt),.fitg .panel:has(> .opt[data-ip]) > :not(.opt){grid-column:1/-1}
+  .fitg .panel > .opt[data-iv],.fitg .panel > .opt[data-ip]{margin-top:0!important;font-size:.88rem}
+  .fitg .opts{gap:6px;margin-top:6px}
+  .fitg .palette{gap:6px;margin-top:6px}
+  .fitg .palette button svg{width:34px;height:44px}
+  .fitg .qcards{gap:6px}
+  .fitg .qcards button{padding:7px 10px}
+  .fitg .chat{max-height:none}
+  .fitg .kjh-btn{top:7px;bottom:auto;right:14px;padding:3px 14px 3px 3px;box-shadow:none}
+  .fitg .kjh-btn .f{width:40px;height:40px}
+  .fitg .kjh-card:not(.on){visibility:hidden}
+  .fitg .gb-home{top:9px;bottom:auto;left:14px;padding:6px 14px}
+}
+</style><!--fitcss-->
+<link id="themefont" href="https://fonts.googleapis.com/css2?family=Pridi:wght@400;600&display=swap" rel="stylesheet"><!--themefont-->
+<style id="theme">
+:root,:root[data-theme],:root:not([data-theme="light"]){color-scheme:light}
+body .scene{border-radius:var(--sr,20px)}
+body .btn:disabled{background:#AAB4C8!important;color:#fff!important;box-shadow:none!important;border-color:#AAB4C8!important;transform:none!important;cursor:not-allowed}
+
+:root,:root:not([data-theme="light"]){--bg:#F5EEDF;--card:#FFFCF5;--ink:#2A221B;--muted:#6E6050;--line:#E0D3BC;--accent:#B3261E;--ok:#2E7D4F;--coin:#E0A100;--sr:4px}
+body{background:#E9DEC8;font-family:Pridi,serif}
+body .hud{background:#2A221B;color:#F5EEDF;border-bottom:1px solid #B3261E}
+body .hud h1{font-family:Pridi,serif;font-weight:600;font-style:italic;color:#F5EEDF}
+body .steps span{background:transparent;color:#BFAF96;border-bottom:2px solid #5A4C3E;border-radius:0;font-family:Pridi,serif}
+body .steps span.now{background:transparent;color:#fff;border-bottom-color:#E85A4F}
+body .pts{background:transparent;border:1px solid #BFAF96;color:#F5EEDF}
+body .panel{background:#FFFCF5 linear-gradient(90deg,transparent 34px,rgba(179,38,30,.25) 34px 35px,transparent 35px);border:0;border-radius:2px;box-shadow:0 1px 1px rgba(0,0,0,.08),0 6px 0 -3px #F2EADB,0 6px 1px -2px rgba(0,0,0,.08),0 12px 0 -6px #EDE3D0;padding-left:46px!important}
+body .panel h2{font-family:Pridi,serif;font-weight:600;font-size:1.25rem}
+body .btn{background:transparent;color:#B3261E;border:2px solid #B3261E;box-shadow:none;border-radius:4px;font-family:Pridi,serif;font-weight:600;transform:rotate(-1deg)}
+body .btn:hover{background:#B3261E;color:#fff}
+body .btn.alt{color:#2A221B;border-color:#6E6050}
+</style><!--theme-->
+</head>
+<body>
+<header class="hud noprint">
+  <div class="hud-in"><h1>ด่าน 9 สำนักพิมพ์</h1><span class="pts" id="pts"></span></div>
+  <div class="steps" id="steps"></div>
+</header>
+<main class="wrap" id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../config.js?v=14"></script>
+<script>
+window.GB = (function(){
+  const LV = 9;
+  // ===== Supabase (ฉบับทดลอง): แทน google.script.run =====
+  const CFG = window.LAB_CONFIG || {};
+  const sb = (window.supabase && CFG.SUPABASE_URL) ? window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY) : null;
+  const online = !!sb;
+  const LAB = new URL('../', location.href).href;           // หน้าหลักของระบบทดลอง (ปุ่ม "แผนที่")
+  const rpc = async (name, args) => { const { data, error } = await sb.rpc(name, args); if(error) throw new Error(error.message); return data; };
+  const call = async (fn, arg) => {
+    if(!online) throw new Error('offline');
+    const a = arg || {};
+    switch(fn){
+      case 'game_me':   return { base: LAB };
+      case 'game_load': { const c = await rpc('game_load', { p_level: a.p_level }); c.base = LAB; return c; }
+      case 'game_save':
+        if(a.p_state !== undefined) await rpc('game_save_state', { p_level: a.p_level, p_state: a.p_state });
+        // คะแนนจากหน้าเว็บ (p_auto) ไม่ถูกใช้: เซิร์ฟเวอร์คิดจากคำตอบที่ตรวจเองแล้ว
+        if(a.p_auto !== undefined) return rpc('game_score', { p_level: a.p_level });
+        return { ok: true };
+      case 'game_submit':   return rpc('game_submit_part', { p_level: a.p_level, p_part: a.p_part, p_content: a.p_content });
+      case 'game_complete': return rpc('game_complete', { p_level: a.p_level });
+      case 'game_hint':     return rpc('game_hint', { p_level: a.p_level, p_peek: !!a.p_peek });
+      case 'game_answer':   return rpc('game_answer', { p_level: a.p_level, p_mission: a.p_mission, p_item: a.p_item, p_answer: a.p_answer });
+      case 'game_new_run':  return rpc('game_new_run', { p_level: a.p_level });
+      case 'game_file':     return '';
+      case 'game_market': case 'game_buy': throw new Error('market_soon');
+      default: throw new Error('unknown ' + fn);
+    }
+  };
+  const ERR = { market_soon:'ตลาดนัดผลงานยังไม่เปิดในระบบทดลอง', too_short:'งานสั้นเกินไป เขียนเพิ่มอีกนิด', bad_item:'ข้อนี้ไม่มีในระบบ ลองโหลดหน้าใหม่', not_open:'ด่านนี้ยังไม่เปิดนะ รอคาบของด่านนี้ก่อน', not_allowed:'ยังไม่ได้เข้าสู่ระบบ หรือบัญชีนี้ใช้เล่นไม่ได้ กด "กลับแผนที่" แล้วเข้าสู่ระบบด้วยบัญชีโรงเรียน', state_too_big:'ข้อมูลใหญ่เกินไป ลองใช้รูปน้อยลง', content_too_big:'งานที่ส่งใหญ่เกินไป ลองใช้รูปน้อยลง', file_too_big:'รูปใหญ่เกินไป', student_not_found:'ยังไม่มีชื่อในระบบ เข้าหน้าฟาร์มสัตว์เลี้ยงกรอกข้อมูลก่อนนะ', own_product:'ซื้อผลงานตัวเองไม่ได้นะ', already_bought:'ซื้อชิ้นนี้ไปแล้ว', not_enough_coins:'เหรียญไม่พอ', comment_short:'เขียนคำแนะนำให้ยาวขึ้นอีกนิด', not_found:'ไม่พบผลงานนี้ ลองรีเฟรชตลาด' };
+  const errText = e => { const m = String((e && e.message) || e || ''); const k = Object.keys(ERR).find(x => m.indexOf(x) >= 0); return k ? ERR[k] : ('เชื่อมต่อไม่สำเร็จ' + (m && m!=='offline' ? ' (' + m.replace(/^Error:\s*/,'').slice(0,90) + ')' : '')); };
+  let ctx = null, base = '', timer = null, pend = null;
+  const css = document.createElement('style');
+  css.textContent = `.gb-home{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:50;display:flex;align-items:center;gap:6px;border-radius:40px;padding:10px 16px;background:#fff;color:#1E88E5;font-family:Mitr,sans-serif;font-size:.95rem;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.18);border:2px solid #1E88E5}
+  .gb-toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translate(-50%,-150%);z-index:80;background:#1C2236;color:#fff;font-family:Mitr,sans-serif;border-radius:14px;padding:10px 16px;max-width:90vw;transition:transform .3s;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+  .gb-toast.on{transform:translate(-50%,0)}
+  .gb-wall{position:fixed;inset:0;z-index:90;background:rgba(10,16,34,.75);display:grid;place-items:center;padding:20px}
+  .gb-wall>div{background:#fff;color:#1C2236;border-radius:20px;padding:20px;max-width:420px;text-align:center;font-family:Sarabun,sans-serif}
+  .gb-wall h2{font-family:Mitr,sans-serif;font-weight:500;margin:0 0 6px}
+  .gb-wall a{display:inline-block;margin-top:12px;background:#1E88E5;color:#fff;border-radius:12px;padding:10px 18px;text-decoration:none;font-family:Mitr,sans-serif}
+  .gb-load{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:rgba(10,16,34,.35);opacity:0;pointer-events:none;transition:opacity .15s}
+  .gb-load.on{opacity:1;pointer-events:auto}
+  .gb-load>div{background:#fff;color:#1C2236;border-radius:18px;padding:18px 24px;display:flex;align-items:center;gap:14px;font-family:Mitr,sans-serif;font-size:1rem;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .gb-spin{width:34px;height:34px;border-radius:50%;border:4px solid #DCEEFF;border-top-color:#1E88E5;animation:gbspin .8s linear infinite;flex:none}
+  .gb-chip{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translate(-50%,150%);z-index:85;display:flex;align-items:center;gap:8px;background:#1C2236;color:#fff;border-radius:20px;padding:6px 14px 6px 8px;font-family:Mitr,sans-serif;font-size:.85rem;transition:transform .2s}
+  .gb-chip.on{transform:translate(-50%,0)}
+  .gb-chip .gb-spin{width:16px;height:16px;border-width:3px;border-color:rgba(255,255,255,.3);border-top-color:#fff}
+  .gb-retry{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:92;display:none;align-items:center;gap:10px;background:#FDE3E8;color:#9A1F33;border:2px solid #E04256;border-radius:14px;padding:8px 10px 8px 14px;font-family:Mitr,sans-serif;font-size:.92rem;box-shadow:0 6px 18px rgba(0,0,0,.18);max-width:92vw}
+  .gb-retry.on{display:flex}
+  .gb-retry button{border:0;border-radius:10px;padding:6px 12px;background:#E04256;color:#fff;font:inherit;cursor:pointer}
+  @keyframes gbspin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.gb-spin{animation-duration:2s}}
+  @media print{.gb-home,.gb-toast,.gb-wall,.gb-load,.gb-chip{display:none!important}}`;
+  document.head.appendChild(css);
+  const toastEl = document.createElement('div'); toastEl.className = 'gb-toast'; toastEl.setAttribute('role','status');
+  document.body.appendChild(toastEl);
+  const loadEl = document.createElement('div'); loadEl.className = 'gb-load'; loadEl.setAttribute('role','alert'); loadEl.setAttribute('aria-live','assertive');
+  loadEl.innerHTML = '<div><span class="gb-spin" aria-hidden="true"></span><span class="gb-lt">กำลังโหลด...</span></div>';
+  const chipEl = document.createElement('div'); chipEl.className = 'gb-chip'; chipEl.setAttribute('role','status');
+  chipEl.innerHTML = '<span class="gb-spin" aria-hidden="true"></span><span class="gb-ct">กำลังบันทึก...</span>';
+  const retryEl = document.createElement('div'); retryEl.className = 'gb-retry'; retryEl.setAttribute('role','alert');
+  retryEl.innerHTML = '<span class="gb-rt">ส่งงานไม่สำเร็จ</span><button type="button">ลองส่งอีกครั้ง</button>';
+  document.body.append(loadEl, chipEl, retryEl);
+  const failed = new Map(); let needComplete = false;
+  function showRetry(msg){ retryEl.querySelector('.gb-rt').textContent = msg; retryEl.classList.add('on'); }
+  retryEl.querySelector('button').onclick = async () => {
+    retryEl.classList.remove('on');
+    const jobs = [...failed.entries()]; failed.clear();
+    for(const [part, content] of jobs){ try{ await submit(part, content); }catch(e){ return; } }
+    if(needComplete){ needComplete = false; await complete(); }
+  };
+  let nLoad = 0, loadT = 0, nChip = 0, chipT = 0;
+  function busy(msg){ nLoad++; loadEl.querySelector('.gb-lt').textContent = msg || 'กำลังโหลด...'; clearTimeout(loadT); loadT = setTimeout(() => { if(nLoad>0) loadEl.classList.add('on'); }, 150);
+    return () => { nLoad = Math.max(0, nLoad-1); if(!nLoad){ clearTimeout(loadT); loadEl.classList.remove('on'); } }; }
+  function bg(msg){ nChip++; chipEl.querySelector('.gb-ct').textContent = msg || 'กำลังบันทึก...'; clearTimeout(chipT); chipT = setTimeout(() => { if(nChip>0) chipEl.classList.add('on'); }, 250);
+    return () => { nChip = Math.max(0, nChip-1); if(!nChip){ clearTimeout(chipT); chipEl.classList.remove('on'); } }; }
+  async function withBusy(msg, fn){ const done = busy(msg); try{ return await fn(); } finally { done(); } }
+  async function withBg(msg, fn){ const done = bg(msg); try{ return await fn(); } finally { done(); } }
+  let tt;
+  function toast(t){ toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toastEl.classList.remove('on'), 3200); }
+  function homeBtn(){
+    if(!base || document.querySelector('.gb-home')) return;
+    const a = document.createElement('a'); a.className = 'gb-home'; a.href = base + '?game=hub'; a.target = '_top'; a.textContent = '‹ แผนที่';
+    document.body.appendChild(a);
+  }
+  function wall(title, text){
+    const w = document.createElement('div'); w.className = 'gb-wall';
+    w.innerHTML = `<div><h2>${title}</h2><p>${text}</p>${base?`<a href="${base}?game=hub" target="_top">กลับแผนที่</a>`:''}</div>`;
+    document.body.appendChild(w);
+  }
+  async function walk(v, fn){
+    if(typeof v === 'string') return fn(v);
+    if(Array.isArray(v)){ const o = []; for(const x of v) o.push(await walk(x, fn)); return o; }
+    if(v && typeof v === 'object'){ const o = {}; for(const k of Object.keys(v)) o[k] = await walk(v[k], fn); return o; }
+    return v;
+  }
+  const upCache = new Map(), downCache = new Map();
+  // ไม่ใช้ Google Drive: รูปเล็กเก็บในงานตรง ๆ รูปใหญ่ย่อก่อน
+  const up = obj => walk(obj, async s => {
+    if(s.slice(0,11) !== 'data:image/') return s;
+    if(s.length <= 15000) return s;
+    if(upCache.has(s)) return upCache.get(s);
+    const small = await tiny(s); upCache.set(s, small); return small;
+  });
+  const tiny = d => new Promise(res => { const im = new Image(); im.onload = () => { const k = Math.min(1, 240/Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width*k)); c.height = Math.max(1, Math.round(im.height*k)); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height); res(c.toDataURL('image/jpeg', .5)); }; im.onerror = () => res(''); im.src = d; });
+  const down = obj => walk(obj, async s => {
+    if(s.slice(0,6) !== 'gfile:') return s;
+    if(downCache.has(s)) return downCache.get(s);
+    try{ const d = await call('game_file', { p_id: s.slice(6) }); downCache.set(s, d); upCache.set(d, s); return d; }catch(e){ return ''; }
+  });
+  async function init(){
+    if(!online) return null;
+    const done = busy('กำลังเปิดด่าน...');
+    try{
+      ctx = await call('game_load', { p_level: LV });
+      base = ctx.base || ''; homeBtn();
+      if(ctx.state) ctx.state = await down(ctx.state);
+      if(ctx.prev) ctx.prev = await down(ctx.prev);
+      done(); return ctx;
+    }catch(e){
+      done();
+      try{ const me = await call('game_me', {}); base = me.base || ''; }catch(_){}
+      wall('ยังเข้าด่านนี้ไม่ได้', errText(e)); return null;
+    }
+  }
+  async function flush(){
+    if(!online || pend === null) return;
+    const st = pend; pend = null;
+    try{ await withBg('กำลังบันทึกงาน...', async () => call('game_save', { p_level: LV, p_state: await up(st) })); }catch(e){ toast('บันทึกไม่สำเร็จ: ' + errText(e)); }
+  }
+  function save(state){ if(!online) return; pend = state; clearTimeout(timer); timer = setTimeout(flush, 1500); }
+  let auto = async function(score){
+    if(!online) return null;
+    try{ return await withBg('กำลังบันทึกคะแนน...', () => call('game_save', { p_level: LV, p_auto: score })); }catch(e){ toast('บันทึกคะแนนไม่สำเร็จ: ' + errText(e)); return null; }
+  };
+  async function submit(part, content){
+    if(!online) return { offline: true };
+    try{ const r = await withBusy('กำลังส่งงานให้ครู...', async () => call('game_submit', { p_level: LV, p_part: part, p_content: await up(content) })); failed.delete(part); if(!failed.size) retryEl.classList.remove('on'); toast('ส่งงานให้ครูแล้ว'); return r; }
+    catch(e){ failed.set(part, content); needComplete = true; showRetry('ส่งงานไม่สำเร็จ: ' + errText(e)); throw e; }
+  }
+  async function complete(){
+    if(!online) return { offline: true };
+    try{
+      await flush();
+      if(failed.size){ needComplete = true; return null; }
+      const r = await withBusy('กำลังบันทึกว่าผ่านด่าน...', () => call('game_complete', { p_level: LV }));
+      if(r && r.ok){
+        if(r.awarded) toast('ส่งครบตรงเวลา! ได้แต้มจิตอาสา 1 แต้ม');
+        else if(r.first && !r.ontime && r.due_at) toast('ส่งครบแล้ว แต่เลยกำหนด จึงไม่ได้แต้มจิตอาสา');
+        else if(r.first) toast('บันทึกว่าผ่านด่านแล้ว');
+      }
+      return r;
+    }catch(e){ needComplete = true; showRetry('บันทึกการผ่านด่านไม่สำเร็จ: ' + errText(e)); return null; }
+  }
+  async function hint(peek){ if(!online) return null; try{ return peek ? await call('game_hint', { p_level: LV, p_peek: true }) : await withBusy('ครูเจกำลังคิดคำใบ้...', () => call('game_hint', { p_level: LV, p_peek: false })); }catch(e){ return null; } }
+  window.addEventListener('beforeunload', () => { if(pend !== null) flush(); });
+  window.addEventListener('error', e => { try{ toast('เกิดข้อผิดพลาด: ' + (e.message||'ไม่ทราบสาเหตุ') + ' (ส่งภาพหน้าจอให้ครูได้)'); }catch(_){} });
+  window.addEventListener('unhandledrejection', e => { const m=String((e.reason&&e.reason.message)||e.reason||''); if(m && m!=='offline') try{ toast('เกิดข้อผิดพลาด: ' + m); }catch(_){} });
+  // ส่งคำตอบแรกของแต่ละข้อให้เซิร์ฟเวอร์ตรวจ (คะแนนจริงมาจากตรงนี้) · ส่งไม่สำเร็จจะลองใหม่อัตโนมัติ
+  const ansQ = [];
+  async function answer(mid, qid, value){
+    if(!online || (ctx && ctx.teacher)) return;
+    ansQ.push({ p_level: LV, p_mission: mid, p_item: qid, p_answer: value });
+    if(ansQ.length === 1) drain();
+  }
+  async function drain(){
+    while(ansQ.length){
+      try{ await call('game_answer', ansQ[0]); ansQ.shift(); }
+      catch(e){ toast('ส่งคำตอบไม่สำเร็จ กำลังลองใหม่...'); await new Promise(r => setTimeout(r, 3000)); }
+    }
+  }
+  async function newRun(){ if(!online || (ctx && ctx.teacher)) return; try{ await withBg('เริ่มรอบใหม่...', () => call('game_new_run', { p_level: LV })); }catch(e){ toast('เริ่มรอบใหม่ไม่สำเร็จ: ' + errText(e)); } }
+  const _auto = auto;
+  auto = async function(){ while(ansQ.length) await new Promise(r => setTimeout(r, 200)); return _auto(null); };   // รอคำตอบส่งครบก่อนขอคะแนน
+  const api = (fn, arg, msg) => withBusy(msg || 'กำลังโหลด...', () => call(fn, arg));
+  return { init, save, flush, get auto(){ return auto; }, answer, newRun, submit, complete, hint, toast, api, errText, busy, bg, online: !!online, ctx: () => ctx, level: LV };
+})();
+
+</script>
+<script>
+const LV = 9, AUTO_MAX = 3.5;
+const MISSIONS = [
+  { id: 'm1', name: 'เรียงส่วนของรายงาน', max: 1.5, n: 7 },
+  { id: 'm2', name: 'ปากกาแดง', max: 1, n: 6 },
+  { id: 'm3', name: 'เติมรายงาน', max: 1, n: 5 }
+];
+const INTRO = [
+  'ที่นี่คือสำนักพิมพ์เล็ก ๆ ในร้านครูเจ ชั้นวางของลุงช่างไม้ทดสอบผ่านแล้ว ถึงเวลาเขียน "รายงาน" ให้คนอื่นอ่านเข้าใจ',
+  'รายงานที่ดีมี 3 ส่วนใหญ่: ส่วนนำ (ปก คำนำ สารบัญ), เนื้อเรื่อง (บทนำ จนถึง สรุปผล) และส่วนอ้างอิง (บรรณานุกรม ภาคผนวก)',
+  'มี 3 ภารกิจ: เรียงส่วนของรายงาน, ใช้ปากกาแดงวงประโยคที่ไม่ควรอยู่ในรายงาน, และเติมคำในรายงานผลการทดสอบ',
+  'ทุกข้อมีคำตอบที่ถูกอยู่แล้ว ตอบถูกครั้งแรกได้คะแนนข้อนั้น ไปกันเลย!'
+];
+const SUM = {
+  pts: 1.5, min: 40,
+  prompt: 'กิจกรรม: รายงานที่ดีควรเขียนอย่างไร ให้คนอ่านเข้าใจและเชื่อถือ บอกอย่างน้อย 2 ข้อ',
+  starters: ['รายงานที่ดีควร', 'ภาษาที่ใช้ควร', 'ผลการทดสอบต้อง', 'และต้องบอกแหล่งข้อมูลเพราะ']
+};
+const FINALE = { title: 'สิ่งที่ได้เรียนรู้', text: 'รายงานมีลำดับชัดเจน ตั้งแต่ปก บทนำ วิธีการ ผลการทดสอบ จนถึงสรุปและบรรณานุกรม เขียนด้วยภาษาทางการ ใช้ข้อมูลจริงที่วัดได้ และบันทึกผลตามจริงแม้ผลจะไม่ผ่าน' };
+function scene(){ return press(); }
+const MISSION_FN = [m1, m2, m3];
+
+function m1(){
+  const { mg } = missionPage(1, 'เรียงส่วนของรายงาน', 'หน้ารายงานหล่นกระจายเต็มพื้น ช่วยเรียงกลับให้ถูกลำดับ');
+  sortTap(mg, { mid: 'm1', prompt: 'แตะเรียงส่วนของรายงานจาก<b>หน้าแรก</b>ไป<b>หน้าสุดท้าย</b>',
+    items: ['ปก (ชื่อโครงงาน ผู้จัดทำ)', 'คำนำ (จุดประสงค์ของรายงาน)', 'บทนำ (ปัญหาและที่มา)', 'ออกแบบวิธีการ (ภาพร่าง ขั้นตอนสร้าง)', 'ทดสอบและประเมินผล (ผลทดสอบ)', 'สรุปผลและข้อเสนอแนะ', 'บรรณานุกรม (แหล่งข้อมูล)'],
+    why: 'ส่วนนำ (ปก คำนำ) → เนื้อเรื่อง (บทนำ วิธีการ ทดสอบ สรุป) → ส่วนอ้างอิง (บรรณานุกรม)', onDone: () => missionEnd(1) });
+}
+
+function m2(){
+  const { mg } = missionPage(2, 'ปากกาแดง', 'ลูกมือเขียนรายงานชั้นวางมา บางประโยคไม่ควรอยู่ในรายงาน');
+  pickMany(mg, { mid: 'm2', need: 3,
+    prompt: 'แตะเลือกประโยคที่<b>ไม่ควรอยู่ในรายงาน</b> (มี 3 ข้อ)',
+    why: 'รายงานต้องใช้ภาษาทางการ มีหลักฐานรองรับ และบันทึกผลตามจริงทุกครั้ง',
+    items: [
+      { t: 'ชั้นวางรับน้ำหนักได้ 20 กิโลกรัม ผ่านเกณฑ์ที่ตั้งไว้ 15 กิโลกรัม' },
+      { t: 'ชั้นวางนี้สวยที่สุดในโลก ใคร ๆ เห็นก็ต้องชอบ', pick: true, why: 'โอ้อวด ไม่มีหลักฐาน' },
+      { t: 'เมื่อดันด้านข้าง ชั้นโยก 3 เซนติเมตร จึงติดฉากเหล็กยึดมุมเพิ่ม' },
+      { t: 'ขั้นตอนเยอะมาก ทำไปงงไป 555', pick: true, why: 'ภาษาพูด ไม่เป็นทางการ' },
+      { t: 'ไม่ได้บันทึกผลทดสอบครั้งแรก เพราะผลออกมาไม่ดี', pick: true, why: 'ต้องบันทึกผลตามจริง แม้ผลไม่ดี' },
+      { t: 'ข้อเสนอแนะ: ควรเคลือบผิวไม้เพื่อกันความชื้น' }
+    ], onDone: () => missionEnd(2) });
+}
+
+function m3(){
+  const { mg } = missionPage(3, 'เติมรายงาน', 'เติมคำในหัวข้อ "ทดสอบและประเมินผล" ให้ตรงกับตาราง');
+  const table = `<table class="mg-table" style="margin-bottom:6px"><tr><th>รายการ</th><th>เกณฑ์</th><th>ครั้งแรก</th><th>หลังแก้ไข</th></tr>
+    <tr><td>รับน้ำหนัก</td><td>อย่างน้อย 15 กก.</td><td>20 กก.</td><td>20 กก.</td></tr>
+    <tr><td>ความโยก</td><td>ไม่เกิน 1 ซม.</td><td>3 ซม.</td><td>0.5 ซม.</td></tr></table>
+    <div class="muted" style="font-size:.9rem">สิ่งที่แก้ไข: ติดฉากเหล็กยึดมุมทั้ง 4 มุม</div>`;
+  const PF = ['ผ่าน', 'ไม่ผ่าน'];
+  fill(mg, { mid: 'm3', prompt: table,
+    text: 'จากการทดสอบ ชั้นวางรับน้ำหนักได้ [] กิโลกรัม ซึ่ง [] เกณฑ์ ส่วนความโยกในการทดสอบครั้งแรกวัดได้ 3 เซนติเมตร จึง [] เกณฑ์ ผู้จัดทำแก้ไขโดย [] แล้วทดสอบซ้ำ ชั้นโยกเหลือ 0.5 เซนติเมตร จึง [] เกณฑ์',
+    blanks: [ { opts: ['15', '20', '3'], a: 1 }, { opts: PF, a: 0 }, { opts: PF, a: 1 }, { opts: ['ทาสีใหม่', 'ติดฉากเหล็กยึดมุม', 'วางของให้น้อยลง'], a: 1 }, { opts: PF, a: 0 } ],
+    why: 'ข้อมูลในรายงานต้องตรงกับตารางผลทดสอบทุกตัวเลข', onDone: () => missionEnd(3) });
+}
+
+const kruJ=(function(){ const SKIN='#E8B48C', SKIN_D='#D49A72', HAIR='#1E1A1C', HAIR_HI='#3A3236';
+function kruJ(mood='smirk'){
+  const brows = {
+    smirk:'<path d="M66 92q12-7 24-2" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M110 86q12-9 26-1" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/>',
+    wink:'<path d="M66 90q12-6 24-1" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M110 90q12-6 24 1" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/>',
+    shock:'<path d="M66 84q12-8 24-3" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M110 81q12-5 24 3" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/>',
+    laugh:'<path d="M66 88q12-8 24-2" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M110 86q12-6 24 2" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/>',
+    side:'<path d="M66 93q12-3 24 1" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M110 92q12-3 24 0" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/>'
+  }[mood];
+  const eye = (cx,open=1,look=0) => `<ellipse cx="${cx}" cy="104" rx="8.5" ry="${6*open}" fill="#fff"/><circle cx="${cx+look}" cy="${104}" r="${4.6*Math.min(1,open+.2)}" fill="#2A1D18"/><circle cx="${cx+look+1.6}" cy="102.4" r="1.4" fill="#fff"/><path d="M${cx-9} ${104-6*open+1}q9-${4*open} 18 0" stroke="#2A1D18" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+  const eyes = {
+    smirk: eye(78,.62,1)+eye(122,.62,1),
+    wink: eye(78,.75,0)+'<path d="M113 106q9-7 18 0" stroke="#2A1D18" stroke-width="3" fill="none" stroke-linecap="round"/>',
+    shock: eye(78,1.15,0)+eye(122,1.15,0),
+    laugh: '<path d="M70 106q8-8 16 0" stroke="#2A1D18" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M114 106q8-8 16 0" stroke="#2A1D18" stroke-width="3" fill="none" stroke-linecap="round"/>',
+    side: eye(78,.55,3.5)+eye(122,.55,3.5)
+  }[mood];
+  const mouth = {
+    smirk:'<path d="M90 136q12 4 22-5" stroke="#8A4A3A" stroke-width="3" fill="none" stroke-linecap="round"/>',
+    wink:'<path d="M86 132q14 12 28 0" fill="#B5544A"/><path d="M90 133q10 4 20 0" fill="#fff"/>',
+    shock:'<ellipse cx="100" cy="137" rx="7" ry="9" fill="#7A3A30"/><ellipse cx="100" cy="141" rx="4" ry="3" fill="#D9776A"/>',
+    laugh:'<path d="M82 128q18 22 36 0z" fill="#7A3A30"/><path d="M86 129q14 5 28 0v2q-14 4-28 0z" fill="#fff"/><path d="M92 140q8 4 16 0" stroke="#D9776A" stroke-width="4" stroke-linecap="round"/>',
+    side:'<path d="M92 136h12q4 0 6-3" stroke="#8A4A3A" stroke-width="3" fill="none" stroke-linecap="round"/>'
+  }[mood];
+  const extra = {
+    smirk:'', wink:'<g transform="translate(150,60)"><path d="M0 -8l2.4 5.6 6 .6-4.6 4 1.4 6-5.2-3.2-5.2 3.2 1.4-6-4.6-4 6-.6z" fill="#FFD84A"/></g>',
+    shock:'<g fill="#7FC8FF"><path d="M150 72q6 10 0 14q-6-4 0-14z"/></g><path d="M40 60l-10-8M44 50l-6-12M160 50l6-12" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+    laugh:'<path d="M58 118q-3 6 3 8M142 118q3 6-3 8" stroke="#7FC8FF" stroke-width="3" fill="none" stroke-linecap="round"/>',
+    side:'<text x="150" y="56" font-family="Mitr" font-size="26" fill="#1C2236" stroke="#fff" stroke-width="3" paint-order="stroke">…</text>'
+  }[mood];
+  const arm = mood==='wink' ? `<g><path d="M150 236q12-34 26-50" stroke="#F4F6FA" stroke-width="22" stroke-linecap="round"/><rect x="166" y="160" width="26" height="24" rx="8" fill="${SKIN}"/><path d="M170 168h18M170 175h18" stroke="${SKIN_D}" stroke-width="2" stroke-linecap="round"/><rect x="164" y="140" width="10" height="26" rx="5" fill="${SKIN}" transform="rotate(-12 169 153)"/></g>` : '';
+  return `<svg viewBox="0 0 200 240" role="img" aria-label="ครูเจ">
+    <path d="M30 240q2-44 40-56h60q38 12 40 56z" fill="#F4F6FA" stroke="#C9D1DE" stroke-width="2"/>
+    <path d="M100 196v44" stroke="#C9D1DE" stroke-width="2"/><circle cx="100" cy="212" r="2.4" fill="#C9D1DE"/><circle cx="100" cy="230" r="2.4" fill="#C9D1DE"/>
+    <path d="M84 168h32v22q-16 10-32 0z" fill="${SKIN_D}"/>
+    <path d="M70 182l30 22 30-22-6-10-24 16-24-16z" fill="#FFFFFF" stroke="#C9D1DE" stroke-width="2" stroke-linejoin="round"/>
+    <ellipse cx="46" cy="110" rx="9" ry="13" fill="${SKIN}"/><ellipse cx="154" cy="110" rx="9" ry="13" fill="${SKIN}"/>
+    <path d="M48 96q0-50 52-52q52 2 52 52q0 46-28 66q-12 9-24 9t-24-9q-28-20-28-66z" fill="${SKIN}"/>
+    <path d="M98 108q-4 14 0 18q4 2 7-1" stroke="${SKIN_D}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <ellipse cx="66" cy="124" rx="9" ry="5" fill="#F09A8A" opacity=".35"/><ellipse cx="134" cy="124" rx="9" ry="5" fill="#F09A8A" opacity=".35"/>
+    ${eyes}${mouth}
+    <path d="M44 104q-6-50 26-70q16-12 34-12q30 0 44 18q16 18 10 62q-4-16-10-24q2 10-2 16q-4-14-12-20q-4 10-12 12q2-8 0-14q-8 10-20 12q4-6 2-12q-10 10-24 10q6-6 6-12q-10 8-22 8q-8 12-10 26z" fill="${HAIR}"/>
+    <path d="M70 40q16-12 36-10M118 34q18 4 26 18M60 54q8-10 18-14" stroke="${HAIR_HI}" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M80 66l-8 13M96 64l-5 15M112 64l-2 14M128 66l3 12M70 62l-10 10" stroke="${HAIR}" stroke-width="6" stroke-linecap="round"/>
+    ${brows}${extra}${arm}
+  </svg>`;
+}
+return kruJ; })();
+function press(){
+  return `<div class="scene noprint" style="background:#EFE6D6"><svg viewBox="0 0 400 160" role="img" aria-label="สำนักพิมพ์เล็ก ๆ ในร้านครูเจ">
+  <rect width="400" height="160" fill="#EFE6D6"/>${Array.from({length:4},(_,j)=>`<rect x="18" y="${16+j*24}" width="150" height="4" fill="#8E6A3A"/>${Array.from({length:9},(_,i)=>`<rect x="${22+i*16}" y="0" width="${10+(i%3)*2}" height="16" transform="translate(0,${j*24})" fill="${['#C2363B','#2F5DA8','#1E9E64','#E08E00','#7A3FC4'][(i+j)%5]}"/>`).join('')}`).join('')}
+  <rect x="0" y="118" width="400" height="42" fill="#8E6A3A"/><rect x="190" y="98" width="190" height="24" rx="3" fill="#B5824E"/>
+  <g transform="translate(212,30) rotate(-4)"><rect width="70" height="90" fill="#fff" stroke="#C9CFDD"/>${[0,1,2,3,4,5].map(i=>`<path d="M8 ${14+i*11}h${50-(i%2)*14}" stroke="#9AA3B8" stroke-width="2"/>`).join('')}<path d="M10 58h40" stroke="#E04256" stroke-width="2.5"/><circle cx="58" cy="36" r="6" fill="none" stroke="#E04256" stroke-width="2"/></g>
+  <g transform="translate(300,36) rotate(5)"><rect width="66" height="84" fill="#FFF7EC" stroke="#C9CFDD"/><text x="33" y="30" text-anchor="middle" font-size="9" font-family="Mitr" fill="#C2363B">รายงาน</text><text x="33" y="44" text-anchor="middle" font-size="7" font-family="Mitr" fill="#1C2236">ชั้นวางชาม</text></g>
+  <path d="M286 104l40-34" stroke="#E04256" stroke-width="5" stroke-linecap="round"/>
+  </svg></div>`;
+}
+/* ===== ชุดมินิเกม (ใช้ร่วมด่าน 5–12 แบบจบในตัว) ===== */
+const $ = s => document.querySelector(s);
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const H5 = x => Math.round((+x || 0) * 2) / 2;
+const ON = () => !!(window.GB && GB.online);
+const shuffle = a => { a = a.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const KEY = 'kruj-l' + LV + '-v2';
+let G = { v: 2, step: 0, q: {}, sum: '', sent: false, x: {} };
+function loadLocal(){ try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.v === 2) G = Object.assign(G, s); }catch(e){} }
+function save(){ G.v = 2; try{ localStorage.setItem(KEY, JSON.stringify(G)); }catch(e){} if(ON()) GB.save(G); }
+function mark(mid, qid, val){ const k = mid + ':' + qid; if(G.q[k] === undefined){ G.q[k] = Math.max(0, Math.min(1, val)); save(); hud(); } }
+function mScore(m){ const ks = Object.keys(G.q).filter(k => k.startsWith(m.id + ':')); const c = ks.reduce((a, k) => a + G.q[k], 0); return m.n ? Math.min(m.max, m.max * c / m.n) : 0; }
+function autoScore(){ return Math.min(AUTO_MAX, H5(MISSIONS.reduce((a, m) => a + mScore(m), 0))); }
+function hud(){
+  const names = [...MISSIONS.map(m => m.name), 'สรุป'];
+  const cur = Math.min(G.step, names.length);
+  $('#steps').innerHTML = names.map((s, i) => `<span class="${i === cur - 1 ? 'now' : i < cur - 1 ? 'past' : ''}">${s}</span>`).join('');
+  $('#pts').textContent = `เกม ${autoScore()}/${AUTO_MAX}`;
+}
+const page = h => { $('#app').innerHTML = h; scrollTo(0, 0); };
+function fbTo(el, html, bad){ const f = el.querySelector('.mg-fb'); if(f){ f.innerHTML = html; f.className = 'mg-fb ' + (bad ? 'bad' : 'good'); } }
+function shake(b){ if(!b) return; b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
+
+/* ---------- ครูเจเล่าเรื่อง ---------- */
+function kjSay(el, lines, onDone, btnText){
+  let i = 0;
+  const draw = () => {
+    el.innerHTML = `<div class="kjsay"><div class="kjf">${kruJ(i === lines.length - 1 ? 'wink' : (i % 2 ? 'laugh' : 'smirk'))}</div><div class="bb">${lines[i]}</div></div>
+      <div class="dots">${lines.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="foot"><button class="btn alt" id="kprev" ${i ? '' : 'disabled'}>ย้อน</button><span class="left"></span><button class="btn" id="knext">${i < lines.length - 1 ? 'ต่อไป' : btnText}</button></div>`;
+    el.querySelector('#kprev').onclick = () => { if(i){ i--; draw(); } };
+    el.querySelector('#knext').onclick = () => { if(i < lines.length - 1){ i++; draw(); } else onDone(); };
+  };
+  draw();
+}
+
+/* ---------- แบบเลือกตอบ (ข้อละหน้า คำตอบตายตัว นับคะแนนครั้งแรกที่ตอบ) ---------- */
+function quiz(el, o){
+  let i = 0;
+  const draw = () => {
+    const it = o.items[i], qid = it.id || ('q' + i);
+    const ord = it._ord || (it._ord = it.keep ? it.opts.map((_, k) => k) : shuffle(it.opts.map((_, k) => k)));
+    window.__mg = { t: 'quiz', a: it.a };
+    el.innerHTML = `${o.items.length > 1 ? `<div class="mg-prog">${o.items.map((_, k) => `<i class="${k < i ? 'done' : k === i ? 'now' : ''}"></i>`).join('')}<span>ข้อ ${i + 1}/${o.items.length}</span></div>` : ''}
+      ${it.pic ? `<div class="mg-pic">${it.pic}</div>` : ''}
+      <p class="mg-q">${it.q}</p>
+      <div class="mg-opts ${it.grid ? 'grid' : ''}">${ord.map(k => `<button class="opt mg-o" data-k="${k}">${it.opts[k]}</button>`).join('')}</div>
+      <div class="mg-fb" aria-live="polite"></div>
+      <div class="foot"><span class="left"></span><button class="btn" id="mgnext" hidden>${i < o.items.length - 1 ? 'ข้อต่อไป' : 'ไปต่อ'}</button></div>`;
+    el.querySelectorAll('.mg-o').forEach(b => b.onclick = () => {
+      const k = +b.dataset.k, ok = k === it.a;
+      if(ON() && G.q[o.mid + ':' + qid] === undefined) GB.answer(o.mid, qid, k);   // เซิร์ฟเวอร์ตรวจ
+      mark(o.mid, qid, ok ? 1 : 0);
+      if(ok){
+        b.classList.add('ok'); el.querySelectorAll('.mg-o').forEach(x => x.disabled = true);
+        fbTo(el, `<b>ถูกต้อง</b> ${it.why || ''}`);
+        const n = el.querySelector('#mgnext'); n.hidden = false; n.focus();
+        if(o.onRight) o.onRight(it, i);
+      } else {
+        b.classList.add('no'); b.disabled = true; shake(b);
+        fbTo(el, `<b>ยังไม่ใช่</b> ${(it.miss && it.miss[k]) || 'ลองอ่านโจทย์อีกครั้ง แล้วเลือกใหม่'}`, true);
+      }
+    });
+    el.querySelector('#mgnext').onclick = () => { i++; if(i < o.items.length) draw(); else o.onDone(); };
+  };
+  draw();
+}
+
+/* ---------- แตะเรียงลำดับ (วางลงช่องว่างช่องแรก แตะช่องเพื่อเอาออก) ---------- */
+function sortTap(el, o){
+  const n = o.items.length;
+  let pool = shuffle(o.items.map((_, k) => k)), ans = Array(n).fill(null), checked = null, first = true, done = false;
+  window.__mg = { t: 'sort', n };
+  const draw = () => {
+    const full = ans.every(k => k !== null);
+    el.innerHTML = `<p class="mg-q">${o.prompt}</p>
+      <ol class="mg-ans">${ans.map((k, p) => { const st = checked && k !== null ? (checked[p] ? 'ok' : 'no') : '';
+        return `<li class="${k === null ? 'empty' : 'fill'} ${st}">${k === null ? '<span class="muted">ว่าง</span>' : `<button data-a="${p}" ${done ? 'disabled' : ''}>${o.items[k]}</button>`}</li>`; }).join('')}</ol>
+      <div class="mg-pool">${pool.map(k => `<button class="opt" data-p="${k}">${o.items[k]}</button>`).join('') || (done ? '' : '<span class="muted">วางครบแล้ว กดตรวจคำตอบ</span>')}</div>
+      <div class="mg-fb" aria-live="polite"></div>
+      <div class="foot"><span class="left muted" style="font-family:Sarabun">${done ? '' : 'แตะการ์ดเพื่อวางลงช่องว่าง แตะการ์ดในช่องเพื่อเอาออก'}</span><button class="btn" id="mgchk" ${done ? 'hidden' : ''} ${full ? '' : 'disabled'}>ตรวจคำตอบ</button><button class="btn" id="mgnext" ${done ? '' : 'hidden'}>ไปต่อ</button></div>`;
+    el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const k = +b.dataset.p; const p = ans.indexOf(null); if(p < 0) return; ans[p] = k; pool = pool.filter(x => x !== k); checked = null; draw(); });
+    el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const p = +b.dataset.a; pool.push(ans[p]); ans[p] = null; checked = null; draw(); });
+    el.querySelector('#mgchk').onclick = () => {
+      checked = ans.map((k, p) => k === p);
+      if(first) ans.forEach((k, p) => { if(ON() && G.q[o.mid + ':' + 'p' + p] === undefined) GB.answer(o.mid, 'p' + p, k); });   // เซิร์ฟเวอร์ตรวจ
+      if(first){ checked.forEach((ok, p) => mark(o.mid, 'p' + p, ok ? 1 : 0)); first = false; }
+      if(checked.every(Boolean)){ done = true; draw(); fbTo(el, `<b>เรียงถูกทั้งหมด</b> ${o.why || ''}`); el.querySelector('#mgnext').focus(); return; }
+      const right = checked.filter(Boolean).length;
+      draw(); fbTo(el, `<b>ถูก ${right} จาก ${n} ตำแหน่ง</b> การ์ดสีแดงจะกลับไปด้านล่าง ลองวางใหม่`, true);
+      setTimeout(() => { ans = ans.map((k, p) => checked[p] ? k : (pool.push(k), null)); checked = null; draw(); fbTo(el, `ถูกแล้ว ${right} ตำแหน่ง เติมช่องที่ว่างให้ถูก`, true); }, 1100);
+    };
+    el.querySelector('#mgnext').onclick = o.onDone;
+  };
+  draw();
+}
+
+/* ---------- แตะเลือกข้อที่ผิด/ข้อที่ใช่ (หลายข้อ) ---------- */
+function pickMany(el, o){
+  let sel = new Set(), done = false, first = true;
+  window.__mg = { t: 'pick', picks: o.items.map((it, k) => it.pick ? k : -1).filter(k => k >= 0) };
+  const draw = (show) => {
+    el.innerHTML = `<p class="mg-q">${o.prompt}</p>
+      <div class="mg-opts">${o.items.map((it, k) => { const s = sel.has(k); let st = '';
+        if(show){ st = (s === !!it.pick) ? (it.pick ? 'ok' : '') : 'no'; }
+        return `<button class="opt mg-pk ${s ? 'sel' : ''} ${st}" data-k="${k}" ${done ? 'disabled' : ''}><span class="mg-box">${s ? '✓' : ''}</span>${it.t}${show && it.pick && it.why ? `<small class="mg-why">${it.why}</small>` : ''}</button>`; }).join('')}</div>
+      <div class="mg-fb" aria-live="polite"></div>
+      <div class="foot"><span class="left muted" style="font-family:Sarabun">เลือกแล้ว ${sel.size} ข้อ${o.need ? ` (ต้องเลือก ${o.need} ข้อ)` : ''}</span><button class="btn" id="mgchk" ${done ? 'hidden' : ''} ${sel.size ? '' : 'disabled'}>ตรวจคำตอบ</button><button class="btn" id="mgnext" ${done ? '' : 'hidden'}>ไปต่อ</button></div>`;
+    el.querySelectorAll('.mg-pk').forEach(b => b.onclick = () => { const k = +b.dataset.k; sel.has(k) ? sel.delete(k) : sel.add(k); draw(); });
+    el.querySelector('#mgchk').onclick = () => {
+      const res = o.items.map((it, k) => sel.has(k) === !!it.pick);
+      if(first) o.items.forEach((it, k) => { if(ON() && G.q[o.mid + ':' + 'k' + k] === undefined) GB.answer(o.mid, 'k' + k, sel.has(k)); });   // เซิร์ฟเวอร์ตรวจ
+      if(first){ res.forEach((ok, k) => mark(o.mid, 'k' + k, ok ? 1 : 0)); first = false; }
+      if(res.every(Boolean)){ done = true; draw(true); fbTo(el, `<b>ถูกต้องทั้งหมด</b> ${o.why || ''}`); el.querySelector('#mgnext').onclick = o.onDone; el.querySelector('#mgnext').focus(); }
+      else { draw(true); fbTo(el, `<b>ยังไม่ครบ</b> ข้อที่ขึ้นสีแดงคือยังเลือกไม่ถูก ลองแก้แล้วตรวจอีกครั้ง`, true); }
+    };
+    const nx = el.querySelector('#mgnext'); if(done) nx.onclick = o.onDone;
+  };
+  draw();
+}
+
+/* ---------- เติมคำจากตัวเลือก ---------- */
+function fill(el, o){
+  let first = true, done = false;
+  const vals = o.blanks.map(() => '');
+  window.__mg = { t: 'fill', a: o.blanks.map(b => b.a) };
+  const draw = (show) => {
+    let k = -1;
+    const html = o.text.replace(/\[\]/g, () => { k++; const b = o.blanks[k], v = vals[k];
+      const st = show ? (String(v) === String(b.a) ? 'ok' : 'no') : '';
+      return `<select class="mg-sel ${st}" data-b="${k}" aria-label="ช่องที่ ${k + 1}" ${done ? 'disabled' : ''}><option value="">เลือก...</option>${b.opts.map((t, j) => `<option value="${j}" ${String(v) === String(j) ? 'selected' : ''}>${t}</option>`).join('')}</select>`; });
+    el.innerHTML = `${o.prompt ? `<p class="mg-q">${o.prompt}</p>` : ''}<div class="mg-doc">${html}</div><div class="mg-fb" aria-live="polite"></div>
+      <div class="foot"><span class="left"></span><button class="btn" id="mgchk" ${done ? 'hidden' : ''}>ตรวจคำตอบ</button><button class="btn" id="mgnext" ${done ? '' : 'hidden'}>ไปต่อ</button></div>`;
+    el.querySelectorAll('.mg-sel').forEach(s => s.onchange = () => { vals[+s.dataset.b] = s.value; s.classList.remove('ok', 'no'); });
+    el.querySelector('#mgchk').onclick = () => {
+      if(vals.some(v => v === '')){ fbTo(el, 'เลือกให้ครบทุกช่องก่อน', true); return; }
+      const res = o.blanks.map((b, j) => String(vals[j]) === String(b.a));
+      if(first) o.blanks.forEach((b, j) => { if(ON() && G.q[o.mid + ':' + 'b' + j] === undefined) GB.answer(o.mid, 'b' + j, String(vals[j])); });   // เซิร์ฟเวอร์ตรวจ
+      if(first){ res.forEach((ok, j) => mark(o.mid, 'b' + j, ok ? 1 : 0)); first = false; }
+      if(res.every(Boolean)){ done = true; draw(true); fbTo(el, `<b>ถูกต้องทั้งหมด</b> ${o.why || ''}`); }
+      else { draw(true); fbTo(el, `<b>ถูก ${res.filter(Boolean).length} จาก ${res.length} ช่อง</b> ช่องสีแดงลองเลือกใหม่`, true); }
+    };
+    el.querySelector('#mgnext').onclick = o.onDone;
+  };
+  draw();
+}
+
+/* ---------- แตะชิ้นส่วนแล้วแตะช่องที่จะวาง ---------- */
+function place(board, el, o){
+  const filled = {}; let pick = null, tried = {};
+  window.__mg = { t: 'place', slots: o.slots.map(s => [s.id, s.accept]), parts: o.parts.map(p => [p.id, p.kind]) };
+  const used = id => Object.values(filled).includes(id);
+  const drawBoard = () => {
+    board.innerHTML = `<div class="mg-stage" style="--ar:${o.w}/${o.h};--arn:${o.w / o.h}">${o.bg}
+      ${o.slots.map(s => { const p = filled[s.id] ? o.parts.find(x => x.id === filled[s.id]) : null;
+        return `<button class="mg-slot ${p ? 'fill' : ''} ${pick && !p ? 'ready' : ''}" data-s="${s.id}" style="left:${s.x / o.w * 100}%;top:${s.y / o.h * 100}%;width:${s.w / o.w * 100}%;height:${s.h / o.h * 100}%" aria-label="${esc(s.label || 'ช่องว่าง')}">${p ? (p.draw || `<span>${p.t}</span>`) : `<span>${s.label || '?'}</span>`}</button>`; }).join('')}</div>`;
+    board.querySelectorAll('.mg-slot').forEach(b => b.onclick = () => {
+      const s = o.slots.find(x => x.id === b.dataset.s);
+      if(filled[s.id]) return;
+      if(!pick){ fbTo(el, 'แตะเลือกชิ้นส่วนในรายการก่อน แล้วค่อยแตะช่องที่จะวาง', true); return; }
+      const p = o.parts.find(x => x.id === pick);
+      const ok = p.kind === s.accept;
+      if(!tried[s.id]){ if(ON() && G.q[o.mid + ':' + s.id] === undefined) GB.answer(o.mid, s.id, p.kind); }   // เซิร์ฟเวอร์ตรวจ
+      if(!tried[s.id]){ tried[s.id] = 1; mark(o.mid, s.id, ok ? 1 : 0); }
+      if(ok){ filled[s.id] = p.id; pick = null; fbTo(el, `<b>ถูกที่</b> ${s.why || ''}`); }
+      else { shake(b); fbTo(el, `<b>ไม่ใช่ช่องนี้</b> ${p.why || s.miss || 'ลองดูรูปร่างของช่องอีกครั้ง'}`, true); }
+      render();
+    });
+  };
+  const drawList = () => {
+    const left = o.parts.filter(p => !used(p.id));
+    const all = o.slots.every(s => filled[s.id]);
+    el.innerHTML = `<p class="mg-q">${o.prompt}</p>
+      <div class="mg-parts">${left.map(p => `<button class="opt mg-part ${pick === p.id ? 'sel' : ''}" data-p="${p.id}">${p.icon ? `<span class="mg-ic">${p.icon}</span>` : ''}<span>${p.t}</span></button>`).join('')}</div>
+      <div class="mg-fb" aria-live="polite"></div>
+      <div class="foot"><span class="left muted" style="font-family:Sarabun">วางแล้ว ${Object.keys(filled).length}/${o.slots.length} ช่อง</span><button class="btn" id="mgnext" ${all ? '' : 'hidden'}>${o.doneText || 'ไปต่อ'}</button></div>`;
+    el.querySelectorAll('.mg-part').forEach(b => b.onclick = () => { pick = pick === b.dataset.p ? null : b.dataset.p; render(); });
+    el.querySelector('#mgnext').onclick = o.onDone;
+  };
+  const render = () => { const f = el.querySelector('.mg-fb'); const keep = f ? [f.innerHTML, f.className] : null; drawBoard(); drawList(); if(keep){ const g = el.querySelector('.mg-fb'); g.innerHTML = keep[0]; g.className = keep[1]; } };
+  render();
+}
+
+/* ---------- เขียนสรุปสั้น ๆ ส่งครู ---------- */
+function writeBox(el, o){
+  el.innerHTML = `<p class="mg-q">${o.prompt}</p>
+    <p class="muted" style="margin:6px 0 4px;font-size:.92rem">แตะประโยคขึ้นต้นเพื่อใส่ในช่อง แล้วเขียนต่อให้จบ</p>
+    <div class="mg-start">${o.starters.map((s, k) => `<button class="opt" data-s="${k}">${s}</button>`).join('')}</div>
+    <textarea id="mgtxt" placeholder="พิมพ์คำตอบของเธอ 2–3 ประโยค">${esc(G.sum || '')}</textarea>
+    <div class="mg-fb" aria-live="polite"></div>
+    <div class="foot"><span class="left muted" id="mgcnt" style="font-family:Sarabun"></span><button class="btn" id="mgsend">ส่งให้ครู</button></div>`;
+  const t = el.querySelector('#mgtxt'), c = el.querySelector('#mgcnt');
+  const upd = () => { const n = t.value.trim().length; c.textContent = n < o.min ? `เขียนอีกอย่างน้อย ${o.min - n} ตัวอักษร` : 'ยาวพอแล้ว'; G.sum = t.value; };
+  t.oninput = () => { upd(); clearTimeout(t._s); t._s = setTimeout(save, 800); }; upd();
+  el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const s = o.starters[+b.dataset.s]; t.value = (t.value.trim() ? t.value.trim() + ' ' : '') + s + ' '; t.focus(); upd(); });
+  el.querySelector('#mgsend').onclick = () => {
+    const v = t.value.trim();
+    if(v.length < o.min){ fbTo(el, 'เขียนให้ละเอียดขึ้นอีกนิด อย่างน้อย 2 ประโยค', true); return; }
+    if(o.must && !o.must.test(v)){ fbTo(el, o.mustMsg || 'ตอบให้ตรงคำถามอีกนิด', true); return; }
+    o.onSubmit(v);
+  };
+}
+
+/* ---------- โครงหน้าและลำดับด่าน ---------- */
+function missionPage(n, title, lead, opt = {}){
+  page(`${opt.board ? `<div class="scene fsolo mgboard" id="board"></div>` : scene()}
+    <div class="panel"><h2>ภารกิจ ${n} ${title}</h2>${lead ? `<p class="muted mg-lead">${lead}</p>` : ''}<div id="mg"></div></div>`);
+  return { mg: $('#mg'), board: $('#board') };
+}
+function missionEnd(n){
+  const m = MISSIONS[n - 1];
+  if(ON()) GB.auto(autoScore());
+  const el = $('#mg');
+  el.innerHTML = `<div class="mg-done"><div class="mg-badge">${kruJ('laugh')}</div><div><h3>ภารกิจ ${n} สำเร็จ</h3><p>ได้ <b>${H5(mScore(m))}</b> จาก ${m.max} คะแนน</p></div></div>
+    <div class="foot"><span class="left"></span><button class="btn" id="mgnext">${n < MISSIONS.length ? 'ไปภารกิจ ' + (n + 1) : 'ไปสรุปด่าน'}</button></div>`;
+  el.querySelector('#mgnext').focus();
+  el.querySelector('#mgnext').onclick = () => { G.step = n + 1; if(G.step > MISSIONS.length && G.sent) G.step = MISSIONS.length + 2; save(); go(); };
+}
+function go(){
+  hud();
+  const s = G.step;
+  if(s <= 0) return intro();
+  if(s <= MISSIONS.length) return MISSION_FN[s - 1]();
+  if(s === MISSIONS.length + 1) return sumPage();
+  return finale();
+}
+function intro(){
+  hud();
+  page(`${scene()}<div class="panel" id="say"></div>`);
+  const resume = G.step > 0 && G.step <= MISSIONS.length + 1;
+  kjSay($('#say'), INTRO, () => { if(!resume){ G.step = 1; save(); } go(); }, resume ? 'ทำต่อจากที่ค้างไว้' : 'เริ่มภารกิจ 1');
+}
+function sumPage(){
+  hud();
+  page(`${scene()}<div class="panel"><h2>สรุปกิจกรรม (ส่งครู ${SUM.pts} คะแนน)</h2><div id="mg"></div></div>`);
+  writeBox($('#mg'), Object.assign({}, SUM, { onSubmit: async v => {
+    G.sum = v; save();
+    const b = $('#mgsend'); b.disabled = true;
+    if(ON()){
+      try{ await GB.auto(autoScore()); if(SUM.extra) await SUM.extra(); await GB.submit('sum', { prompt: SUM.prompt, text: v }); }catch(e){ b.disabled = false; return; }
+      await GB.complete();
+    }
+    G.sent = true; G.step = MISSIONS.length + 2; save(); go();
+  }}));
+}
+function finale(){
+  hud();
+  const a = autoScore(), stars = a >= AUTO_MAX * .85 ? 3 : a >= AUTO_MAX * .6 ? 2 : a >= AUTO_MAX * .3 ? 1 : 0;
+  page(`${scene()}<div class="panel" style="text-align:center"><div class="stars">${[0, 1, 2].map(i => `<span class="${i < stars ? '' : 'off'}">★</span>`).join('')}</div>
+      <div class="big">${a}/${AUTO_MAX}</div><p class="muted" style="margin:4px 0 0">คะแนนเกม · งานสรุป ${SUM.pts} คะแนนรอครูตรวจ${ON() ? '' : ' (หน้าตัวอย่าง ไม่บันทึกคะแนนจริง)'}</p>
+      <div class="sheet" style="text-align:left;margin-top:12px">${MISSIONS.map((m, i) => `<span>ภารกิจ ${i + 1} ${m.name}</span><span class="n">${H5(mScore(m))}/${m.max}</span>`).join('')}<span>สรุปกิจกรรม</span><span class="n">${G.sent ? 'ส่งแล้ว รอตรวจ' : 'ยังไม่ส่ง'}</span></div></div>
+    <div class="panel"><h2>${FINALE.title}</h2><p style="margin:0">${FINALE.text}</p>
+      <div class="foot"><button class="btn alt" id="again">เล่นอีกรอบเพื่อเก็บคะแนน</button><span class="left"></span>${FINALE.btn ? `<button class="btn" id="fx">${FINALE.btn}</button>` : ''}</div></div>`);
+  $('#again').onclick = async () => { if(ON()) await GB.newRun(); G.q = {}; G.x = {}; G.step = 1; save(); go(); };
+  if(FINALE.btn) $('#fx').onclick = FINALE.go;
+  if(ON()) GB.auto(a);
+}
+function start(){ hud(); if(G.step > MISSIONS.length + 1) finale(); else intro(); }
+function boot(){
+  // ออนไลน์: ใช้ความคืบหน้าจากเซิร์ฟเวอร์ของบัญชีที่เข้าอยู่เท่านั้น (กันเครื่องที่ใช้ร่วมกันดึงความคืบหน้าของเพื่อนคนก่อนมา)
+  if(window.GB && GB.online){
+    GB.init().then(c => { if(!c) return; if(c.state && c.state.v === 2) G = Object.assign(G, c.state); start(); });   // เปิดด่านไม่ได้: ให้ข้อความแจ้งเตือนของระบบแสดงอยู่ ไม่เปิดเกมแบบไม่บันทึก
+  } else { loadLocal(); start(); }
+}
+
+boot();
+
+</script>
+<script>
+(function(){
+  const mq = () => innerWidth > 900 && innerHeight > 540;
+  document.body.classList.add('fitg');
+  const app = document.getElementById('app');
+  if(!app) return;
+  let busy = false, raf = 0;
+  const over = c => c.scrollHeight > c.clientHeight + 2;
+  function splitPanel(panel, L, R){
+    // move trailing children of an oversized panel into a continuation panel in R
+    const cont = document.createElement('div'); cont.className = panel.className + ' fcont';
+    R.insertBefore(cont, R.firstChild);
+    let guard = 0;
+    while(over(L) && panel.children.length > 1 && guard++ < 200){ cont.insertBefore(panel.lastElementChild, cont.firstChild); }
+    if(!cont.children.length) cont.remove();
+  }
+  function build(){
+    if(!mq()){ unwrap(); return; }
+    const kids = [...app.children].filter(k => !k.matches('.dlg'));
+    if(kids.some(k => k.classList.contains('fstage'))){ if(kids.length===1){ fitZoom(); return; } unwrap(); return build(); }
+    busy = true;
+    const stage = document.createElement('div'); stage.className = 'fstage';
+    const L = document.createElement('div'), R = document.createElement('div'); L.className = R.className = 'fcol';
+    stage.append(L, R); app.appendChild(stage);
+    const vis = kids.filter(k => k.matches('.scene,.mapbox'));
+    // when a level shows a working visual (drawing sheet, lever, chart...) plus the decorative room scene, hide the decoration so the working visual can be large
+    let deco = null; if(vis.length > 1){ deco = vis.shift(); deco.classList.add('fhide'); L.appendChild(deco); }
+    const rest = kids.filter(k => !vis.includes(k) && !k.matches('.dlg'));
+    kids.filter(k => k.matches('.dlg')).forEach(d => app.appendChild(d));
+    vis.forEach(v => L.appendChild(v)); rest.forEach(r => R.appendChild(r));
+    const items = rest.slice();
+    const arrange = () => {
+      const place = (k, mini) => { vis.forEach(v => v.classList.toggle('fmini', mini)); items.forEach((it,i) => (i<k?L:R).appendChild(it)); };
+      const cost = () => Math.max(L.scrollHeight, R.scrollHeight);
+      let best = null;
+      for(const mini of (vis.length?[false,true]:[false])){
+        for(let k=0;k<=items.length;k++){
+          if(!vis.length && (k===0 || k===items.length) && items.length>1) continue;
+          place(k, mini); const c = cost() + (mini?40:0);
+          if(!best || c < best.c) best = {k, mini, c};
+        }
+      }
+      if(best) place(best.k, best.mini);
+    };
+    if(vis.some(v => v.classList.contains('fsolo'))){ items.forEach(it => R.appendChild(it)); } else arrange();
+    if(over(L) && !R.children.length){ const lastP=[...L.children].filter(x=>!vis.includes(x)).pop(); if(lastP) splitPanel(lastP, L, R); }
+    busy = false; fitZoom(); busy = true;
+    if(!vis.some(v => v.classList.contains('fsolo')) && [...stage.children].some(c => c.classList.contains('scroll'))){ [...stage.children].forEach(c=>c.classList.remove('scroll')); arrange(); busy=false; fitZoom(); busy=true; }
+    if(!R.children.length){ R.remove(); stage.classList.add('one'); }
+    busy = false;
+    fitZoom();
+    mo.takeRecords();
+  }
+  function unwrap(){
+    const st = app.querySelector(':scope > .fstage'); if(!st) return;
+    busy = true;
+    st.querySelectorAll('.fcont').forEach(c => { const prev = c.closest('.fcol').previousElementSibling; const p = prev && prev.lastElementChild; if(p) [...c.children].forEach(n => p.appendChild(n)); c.remove(); });
+    [...st.querySelectorAll(':scope > .fcol > *')].forEach(n => { n.classList.remove('fmini','fhide'); app.insertBefore(n, st); }); st.remove(); busy = false; mo.takeRecords();
+  }
+  function fitZoom(){
+    const st = app.querySelector(':scope > .fstage'); if(!st) return;
+    st.style.zoom = 1; st.style.height = ''; [...st.children].forEach(c => c.classList.remove('scroll'));
+    const avail = app.clientHeight - 24;
+    let z = 1;
+    for(let i=0;i<5;i++){
+      st.style.zoom = z; st.style.height = z<1 ? (avail / z) + 'px' : '';
+      const room = avail / z, need = Math.max(...[...st.children].map(c => c.scrollHeight));
+      if(need <= room + 2) break;
+      const nz = Math.max(0.72, z * room / need);
+      if(Math.abs(nz - z) < 0.005){ z = nz; break; }
+      z = nz;
+    }
+    st.style.zoom = z; st.style.height = z<1 ? (avail / z) + 'px' : '';
+    [...st.children].forEach(c => { if(over(c)) c.classList.add('scroll'); });
+  }
+  let tmr = 0, lastNeed = -1;
+  const refit = () => { const st = app.querySelector(':scope > .fstage'); if(!st) return;
+    const need = Math.max(...[...st.children].map(c => c.scrollHeight)) + '|' + st.style.zoom;
+    if(need === lastNeed) return; fitZoom(); lastNeed = Math.max(...[...st.children].map(c => c.scrollHeight)) + '|' + st.style.zoom; };
+  const mo = new MutationObserver(muts => {
+    if(busy) return;
+    if(muts.some(m => m.target === app && m.type === 'childList')){ cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { lastNeed = -1; build(); }); return; }
+    const relevant = muts.some(m => { const t = m.target.nodeType === 1 ? m.target : m.target.parentElement; return t && !t.closest('.scene,.mapbox,#map,svg'); });
+    if(!relevant) return;
+    clearTimeout(tmr); tmr = setTimeout(refit, 350);
+  });
+  mo.observe(app, {childList:true, subtree:true});
+  addEventListener('resize', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { unwrap(); build(); }); });
+  if(document.readyState !== 'loading') build(); else addEventListener('DOMContentLoaded', build);
+})();
+
+</script><!--fitjs-->
+<script>
+(function(){
+const HINTS = {"1": [["ตลาดอุปกรณ์", ["อ่านข่าวประจำยุคให้ดี มันแอบบอกว่าลูกค้าเริ่มทำอะไรได้แล้ว", "จำไว้: 1G โทรด้วยเสียง, 2G ส่งข้อความสั้น, 3G เว็บและวิดีโอคอล, 4G ไลฟ์และแอป, 5G อุปกรณ์จำนวนมากพร้อมกัน ของที่เกินยุคซื้อไปก็ใช้ไม่ได้"]], ["สรุปวันนี้|ผลการลงทุน", ["ดูบรรทัดลูกค้าที่ติดต่อร้านไม่ได้ นั่นแหละสิ่งที่ควรลงทุนในยุคหน้า"]], ["ลูกค้า.*ครัว|ครัว", ["แตะลูกค้าเพื่อลงเตา รอสุก แล้วแตะเตาสีเขียวเพื่อเสิร์ฟ อย่าปล่อยให้แถบความอดทนแดง", "ลูกค้าสีจาง ๆ มีกากบาท คือช่องทางที่ร้านยังไม่มี จำไว้แล้วไปซื้ออุปกรณ์นั้นในยุคหน้า"]], ["ยุคหน้า", ["ลองคิดว่าเครือข่ายเร็วขึ้นอีก หน่วงน้อยลงอีก ลูกค้าจะสั่งแบบไหน ครัวจะเปลี่ยนยังไง ตอบพร้อมเหตุผลนะ"]]], "2": [["เลือกแบตเตอรี่|เลือกมอเตอร์", ["ไม่มีรถที่เก่งทุกงาน ลองดูงานส่งของในใจก่อน แล้วออกแบบให้รถรับได้อย่างน้อย 2 งาน", "ลิเทียมไอออนเบาและเก็บไฟได้มากต่อก้อน แต่แพง ส่วนมอเตอร์เล็กขึ้นเขาไม่ไหวถ้ารถรวมของหนักเกิน 550 กก."]], ["ต่อระบบขับเคลื่อน", ["ไฟเดินแบบนี้: ที่เก็บไฟ → คุมไฟ → แปลงไฟกระแสตรงเป็นกระแสสลับ → เปลี่ยนเป็นการหมุน"]], ["คำนวณระยะวิ่ง", ["ทำทีละขั้น หาอัตราใช้ไฟก่อน แล้วค่อยเอาพลังงานแบตไปหาร", "ตัวอย่าง รถหนัก 420 กก.: 0.05 + 420 ÷ 10,000 = 0.092 แล้ว 12 ÷ 0.092 ≈ 130 กม. ของเธอเปลี่ยนตัวเลขเอาเองนะ"]], ["งานส่งของวันนี้", ["แต่ละงานบวกน้ำหนักของเข้าไปก่อน แล้วคิดไฟที่ใช้ เทียบกับแบตที่มี", "งานขึ้นเขาใช้ไฟเพิ่ม น้ำหนักรวม × 0.004 แต่ได้คืนตอนลงเขาสูงสุด 60% ถ้าน้ำหนักรวมเกินพิกัดก็ปฏิเสธได้เลย"]], ["วางแผนชาร์จ", ["คิดเวลาแต่ละที่ก่อน: ไฟที่ต้องเติม ÷ กำลังชาร์จ × 60 = นาที บวกเวลารอคิวด้วย", "ตัดที่ไม่ทันเวลาออกก่อน แล้วเลือกที่ถูกที่สุดในที่เหลือ ถ้าไม่รีบ ชาร์จช้ามักถูกกว่า"]], ["ระบบช่วยขับขี่", ["ดูว่าเหตุการณ์ไหนเกิดบ่อยที่สุด ลงทุนกับเรื่องนั้นก่อน", "เซนเซอร์ทุกตัวต้องมีตัวประมวลผลกลาง ไม่งั้นข้อมูลไม่มีใครอ่าน"]], ["กิจกรรม 1.2", ["เล่าจากสิ่งที่เจอในเกม: ราคาแบต ระยะวิ่ง สถานีชาร์จ เวลาชาร์จ และผลต่อสิ่งแวดล้อม ครบ 3 ด้านนะ"]]], "3": [["พยากรณ์", ["เทียบวันพุธที่ฝนตกกับวันอังคารและพฤหัส ฝนทำให้ยอดขายเปลี่ยนไปกี่เปอร์เซ็นต์", "ฝนตกยอดเพิ่มราว 20% วันหยุดยาวเพิ่มราว 30% จากวันเดียวกันของสัปดาห์ปกติ"]], ["สั่งวัตถุดิบ", ["ของที่ต้องสั่ง = ที่พยากรณ์ − ของค้างที่ยังใช้ได้ แล้วเผื่อของเสียของผู้ขายด้วย", "ป้าแดงถูกแต่ของเสียเยอะและบางวันส่งไม่ครบ ถ้าสั่งป้าแดงต้องสั่งเผื่อ ส่วนของเมื่อวานต้องใช้วันนี้ ไม่งั้นทิ้ง"]], ["ตรวจรับ", ["ผักเสียใบเหลืองคล้ำ มีจุดน้ำตาล มะเขือเทศเสียสีคล้ำมีรอยช้ำ อย่าคัดของดีทิ้งนะ"]], ["\\[MAP\\]", ["เลือกหลายหมุดที่อยู่ทางเดียวกัน แล้วส่งด้วยรถคันเดียว ประหยัดกว่า", "หมุดวงแดงใกล้หมดเวลา ให้ไรเดอร์ไปก่อน ที่ยังมีเวลารวมหลายจุดให้รถไฟฟ้า ลดมลพิษ"]], ["แดชบอร์ด", ["ดูว่าด้านไหนต่ำสุด แล้วคิดว่าพรุ่งนี้จะแก้ที่การพยากรณ์ การสั่งของ หรือการจัดรถ"]], ["กิจกรรมท้ายบท", ["ยกตัวอย่างจากสิ่งที่เจอจริงใน 3 ด่าน เป็นเรื่อง ๆ อย่าเขียนลอย ๆ"]]], "4": [["กล้องวงจรปิด", ["ลองหยุดภาพทุก 5 วินาที ดูว่าใครยืนเฉย ใครเดินไกล มีอะไรกองเกิน", "จุดซ่อนบางจุด: ช่วงต้นมีคนยืนรอเตา, ห้องเก็บของมุมซ้ายบนล้นตลอด, ช่วงท้ายดูว่าใครไปล้างจาน"]], ["จัดผังครัว", ["วางอุปกรณ์ตามลำดับงาน ตู้เย็น → โต๊ะเตรียม → เตา → จุดเสิร์ฟ ให้ติดกันที่สุด", "เตาต้องติดแถบส้มด้านบน จุดเสิร์ฟอยู่แถวล่าง ลองวางเตาแถวสองตรงกลาง แล้วเอาของอื่นมาล้อม"]], ["สัมภาษณ์หาต้นเหตุ", ["คนที่อยู่ใกล้ปัญหาที่สุดคือคนที่จับออร์เดอร์ทุกวัน ไม่ใช่เจ้าของร้าน และอย่าลืมแนะนำตัวก่อน"]], ["ลุงชัย|พี่ต้น|น้องเบียร์|ป้าศรี", ["ถามให้เล่าก่อน แล้วถาม 'เพราะอะไร' กับเรื่องที่เพิ่งได้ยิน", "ถาม 'ใช่ไหม' ได้คำตอบสั้น เสียโควตาเปล่า เรื่องที่เพิ่งปลดล็อกใหม่มักพาไปหาต้นเหตุ"]], ["กระดานสืบสวน", ["ต้นเหตุคือการ์ดที่ไม่มีอะไรมาก่อนมัน โยงจากต้นเหตุ → สิ่งที่ตามมา → ลูกค้ารอนาน การ์ดความคิดเห็นใช้เป็นสาเหตุไม่ได้"]], ["เขียนสรุปต้นเหตุ", ["ต้นเหตุควรตอบได้ว่าทำไมออร์เดอร์ถึงครัวช้า หลักฐานต้องเป็นข้อเท็จจริงจากคนที่เห็นกับตา"]], ["สัมภาษณ์คนจริง", ["คำถามปลายเปิดลงท้ายด้วย อย่างไร อะไรบ้าง เพราะอะไร หรือขึ้นต้นว่า เล่าให้ฟังหน่อย"]]], "5": [["บันทึกการสัมภาษณ์", ["ข้อเท็จจริงคือสิ่งที่เกิดขึ้นจริง นับหรือเห็นได้ เช่น ลูกค้ารอ 15 นาที ส่วนความคิดเห็นมักมีคำว่า คิดว่า น่าจะ ดี แย่"]], ["กระดานสืบสวนของฉัน", ["เริ่มจากการ์ดปัญหาที่เห็น แล้วถามว่าเกิดเพราะอะไรทีละชั้น ถ้าตอบไม่ได้ แปลว่าต้องกลับไปถามเพิ่ม"]], ["ประโยคปัญหา", ["ข้อจำกัดต้องสมจริง สร้างในห้องเรียนได้ด้วยงบและเวลาที่มีจริง"]], ["ประเมินแหล่งข้อมูล", ["ดู 4 อย่าง: ใครเขียน, มีหลักฐานไหม, เขียนเมื่อไร, เขียนเพื่อขายของไหม", "มีปุ่มสั่งซื้อทุกย่อหน้าคือโฆษณาแฝง ข่าวปี 2557 อาจล้าสมัย คลิปไม่ระบุชื่อคือไม่มีที่มา"]], ["แหล่งข้อมูลสำหรับปัญหา", ["ลองหาจากเว็บหน่วยงานรัฐ มหาวิทยาลัย หรือถามผู้รู้จริงในชุมชน"]], ["ระดมความคิด", ["เขียนเร็ว ๆ ไม่ต้องดี ลองเปลี่ยนวัสดุ เปลี่ยนวิธีทำงาน ใช้ดิจิทัล ทำป้าย กดต่อยอดไอเดียเพื่อนก็นับนะ"]], ["เลือกไอเดีย|ตั้งเกณฑ์|ให้คะแนน", ["ให้น้ำหนักเกณฑ์ตามข้อจำกัดในประโยคปัญหา งบน้อย ต้นทุนต้องน้ำหนักมาก"]], ["ไอเดียที่ชนะ", ["อธิบายให้โยงกับต้นเหตุตรง ๆ ว่าไอเดียนี้ทำให้ต้นเหตุหายไปอย่างไร"]]], "6": [["ช่างสร้างไม่ได้", ["ทุกแผ่นผิด 2 จุด ดู 3 อย่าง: ภาพด้านหน้ากับด้านข้างตรงกันไหม มีขนาดครบไหม กรอบชื่อแบบครบไหม", "นับจำนวนช่องในแต่ละภาพ เทียบตัวเลขความสูงระหว่างภาพ และดูว่าวาดสัดส่วนตรงกับตัวเลขไหม"]], ["ข้อ 1/3", ["F × 60 = 100 × 15 แก้สมการหา F"]], ["ข้อ 2", ["มีสองเงื่อนไข: แรง = 60 × x ÷ (90 − x) ต้องไม่เกิน 20 และระยะยก = 10 × x ÷ (90 − x) ต้องไม่น้อยกว่า 3", "ลองแทน x ทีละค่าจาก 20 ถึง 23 ดูว่าค่าไหนผ่านทั้งสองเงื่อนไข"]], ["ข้อ 3", ["ดูว่าอะไรอยู่ตรงกลาง: จุดหมุน = ประเภท 1, ของ = ประเภท 2, มือ = ประเภท 3"]], ["เขียนแบบของฉัน", ["วาดกล่องง่าย ๆ ด้วยเครื่องมือสี่เหลี่ยมก่อน แล้วใช้เส้นบอกขนาดวัดกว้าง สูง ลึก อย่าลืมเลือกมุมมองของแต่ละภาพ"]]], "7": [["จัดคิวงาน", ["ช่วงรอกาวแห้ง 30 นาที มือว่าง หางานที่ไม่ต้องใช้โครงมาทำ", "หลังทากาวประกอบโครง ใส่รอกาวแห้ง แล้วตามด้วยตัดและขัดแผ่นชั้น ส่วนป้ายชื่อเก็บไว้ทำตอนรอสีแห้ง"]], ["ความปลอดภัย", ["คิดว่างานนี้มีอะไรกระเด็น มีฝุ่น มีไอระเหย หรือมีอะไรหมุน", "เครื่องมือที่หมุนห้ามใส่ถุงมือผ้า ต้องรวบผมและพับแขนเสื้อ"]], ["แผนการสร้าง", ["แบ่งงานจากรายการชิ้นส่วนในด่าน 6 ทีละชิ้น แล้วเผื่อเวลารอแห้งด้วย"]], ["โรงงานจำลอง", ["เริ่มจากขาหรือโครงที่แตะพื้นก่อน แล้ววางแผ่นให้ชนกับขา ถ้าแผ่นลอย ระบบจะเตือนว่าไม่ได้ยึดกับโครง", "ดูรายการชิ้นส่วนจากด่าน 6 แล้วสร้างตามขนาดจริง ใช้เครื่องมือ เลือก/ย้าย ขยับชิ้นที่วางผิดได้ ถ้ากดผิดใช้ ย้อนกลับ"]]], "8": [["สืบหาจุดพัง", ["อย่าเริ่มที่ปลายทาง เลือกการทดสอบที่แบ่งวงจรเป็นสองฝั่งได้ในครั้งเดียว", "วัดแบตเตอรี่ก่อน ถ้าเต็ม ปัญหาอยู่ฝั่งใช้ไฟ ถ้าต่ำ ปัญหาอยู่ฝั่งชาร์จ"]], ["ชิ้นไหนเสีย", ["ไล่ดูทีละผล อันที่ปกติแปลว่าชิ้นนั้นและชิ้นก่อนหน้ามันดี ชิ้นที่เหลืออยู่คือผู้ต้องสงสัย"]], ["ทดสอบให้ถูกแบบ", ["ชิ้นส่วนเดียว = หน่วยย่อย, ทุกส่วนรวมกัน = ทั้งระบบ, ถามความรู้สึกคนใช้ = ผู้ใช้จริง"]], ["ห้องทดสอบเสมือน", ["ตั้งเกณฑ์จากการใช้งานจริง เช่น ชามเต็มชั้นหนักราว 8–10 กก. แล้วกดทดสอบทั้ง 3 แบบ", "ถ้าล้มง่าย ขยายฐานให้กว้างขึ้นหรือย้ายของหนักไว้ชั้นล่าง ถ้ารับน้ำหนักไม่ไหว เพิ่มขากลาง ใช้แผ่นหนาขึ้น หรือเปลี่ยนเป็นฉากเหล็ก"]]], "9": [["เรียงส่วนของรายงาน", ["เริ่มจากส่วนนำ: ปก แล้วคำนำ จบด้วยส่วนอ้างอิง: บรรณานุกรม", "เนื้อเรื่องเรียงตามที่ทำงานจริง: บทนำ (ปัญหา) → ออกแบบวิธีการ → ทดสอบ → สรุปผล"]], ["ปากกาแดง", ["ประโยคที่ไม่ควรอยู่ในรายงาน: ภาษาพูด/ภาษาแชต, คำโอ้อวดที่ไม่มีหลักฐาน, การปิดบังผล", "ประโยคที่มีตัวเลขจริงและเกณฑ์ชัดเจน เป็นประโยคที่ดี"]], ["เติมรายงาน", ["ดูตัวเลขจากตารางแล้วเทียบกับเกณฑ์ ถ้าถึงเกณฑ์คือผ่าน", "สิ่งที่แก้ไขเขียนไว้ใต้ตาราง"]], ["สรุปกิจกรรม", ["นึกถึงสิ่งที่เจอในภารกิจ 2 ว่าประโยคแบบไหนดี แบบไหนไม่ดี", "ลองเขียนตามนี้: รายงานที่ดีควร... ภาษาที่ใช้ควร... ผลการทดสอบต้อง..."]]], "10": [["กรรมการ", ["ดูว่ากรรมการคนนี้เป็นใคร ป้าศรีชอบเรื่องใกล้ตัว วิศวกรชอบตัวเลข น้อง ป.4 ชอบของจริงที่จับได้", "อย่าข้ามช่วง อย่าโม้ว่าผ่านทุกข้อ และดูเวลา ตัวเลือกยาวกินเวลามาก"]], ["โปสเตอร์", ["กดดูจากระยะ 2 เมตร ส่วนที่เบลอให้ขยายตัวหนังสือ", "ชื่อผลงานอย่างน้อย 60 พอยต์ เนื้อหาอย่างน้อย 20 พอยต์ ถ้าล้นกล่องให้ลากมุมขวาล่างขยาย หรือย่อข้อความ"]], ["สคริปต์", ["เขียนแบบภาษาพูด ช่วงละ 2 ถึง 3 ประโยค เริ่มจากปัญหาที่คนฟังเข้าใจได้ทันที"]], ["ส่งการนำเสนอ", ["ลิงก์คลิปต้องตั้งค่าให้ครูเปิดดูได้ ลองเปิดในหน้าต่างไม่ระบุตัวตนก่อนส่ง"]], ["ซ้อมช่วงที่", ["พูดตามสคริปต์ให้เป็นธรรมชาติ ไม่ต้องอ่านทุกคำ ดูนาฬิกา ถ้าตัวเลขแดงแปลว่าพูดยาวเกิน"]]], "11": [["วางแผนก่อนขาย", ["อย่าเดา สำรวจตลาดอย่างน้อย 1 ถึง 2 กลุ่มก่อน", "ร้านอาหารต้องมีตรารับรองก่อนถึงจะซื้อ ขายออนไลน์ด้วยขวดแก้วต้องมีบรรจุภัณฑ์ทนการขนส่ง และถ้าจะจดสิทธิบัตรขวด ต้องยื่นก่อนวางขาย"]], ["ผลการขาย", ["ดูว่ากลุ่มไหนยังซื้อน้อย แล้วกลับไปดูว่ากลุ่มนั้นต้องการอะไร"]], ["กิจกรรม 3.1", ["เลือกของใกล้ตัว แล้วบอกให้ครบ: ทำอะไรเพิ่ม เป็นวิธีแบบไหน ลูกค้ากลุ่มไหน และทำไมเขาจะยอมจ่าย"]], ["คำขอที่", ["ถามตัวเอง: เป็นผลงานสร้างสรรค์ การประดิษฐ์ เครื่องหมายแยกสินค้า ชื่อกิจการ ความลับ หรือชื่อแหล่งผลิต", "ข่าวที่เป็นข้อเท็จจริง แนวคิดที่ยังไม่ได้ทำออกมา และของที่ขายเปิดเผยไปนานแล้ว จดไม่ได้"]], ["คดีที่", ["คิดว่าสิ่งที่ถูกลอกคือส่วนไหนของสินค้า โลโก้ รูปทรง สูตร หรือชื่อร้าน แล้วจับคู่กับสิทธิ์ที่คุ้มครองส่วนนั้น"]], ["โปสเตอร์ของเธอ", ["BY = ให้เครดิต, NC = ห้ามใช้หากำไร, SA = ใช้ต่อแบบเดียวกัน, ND = ห้ามแก้"]]], "12": [["แผนเพิ่มมูลค่า", ["เลือกวิธีที่ตรงกับลูกค้ากลุ่มนั้น เช่น คนซื้อเป็นของฝากสนใจรูปลักษณ์ คนทำงานสนใจความสะดวก", "ราคาขึ้นได้เมื่อลูกค้าได้อะไรเพิ่มชัดเจน ลองเขียนว่าเขาประหยัดเวลา ประหยัดเงิน หรือสะดวกขึ้นเท่าไร"]], ["แผนคุ้มครอง", ["ชื่อและโลโก้ = เครื่องหมายการค้า, รูปทรง = สิทธิบัตรการออกแบบ, กลไก = สิทธิบัตรการประดิษฐ์หรืออนุสิทธิบัตร, คู่มือหรือรูปถ่าย = ลิขสิทธิ์ ไม่ต้องจด, สูตรลับ = ความลับทางการค้า", "นึกถึงคดีขวดในด่าน 11 ที่ยื่นหลังวางขายแล้วแพ้ เพราะไม่ถือว่าใหม่"]], ["หน้าร้าน", ["คำโปรยที่ดีบอกว่าช่วยแก้ปัญหาอะไร ไม่ใช่แค่บอกว่าสวย", "ถ้ายังไม่ได้จดทะเบียนใช้ ™ ได้ ส่วน ® ใช้ได้เฉพาะเครื่องหมายที่จดทะเบียนแล้ว"]], ["ตลาดนัด|ซื้อ", ["คำแนะนำที่ดีบอกสิ่งที่ใช้ได้จริง 1 อย่าง และสิ่งที่ปรับได้ 1 อย่าง", "อย่าซื้อแต่ของเพื่อนสนิท ครูดูคุณภาพคำแนะนำ เลือกผลงานที่เธอมีอะไรจะแนะนำจริง ๆ"]]]}, LV = '9';
+const SKIN='#E8B48C', SKIN_D='#D49A72', HAIR='#1E1A1C', HAIR_HI='#3A3236';
+function kruJ(mood='smirk'){
+  const brows = {
+    smirk:'<path d="M66 92q12-7 24-2" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M110 86q12-9 26-1" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/>',
+    wink:'<path d="M66 90q12-6 24-1" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M110 90q12-6 24 1" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/>',
+    shock:'<path d="M66 84q12-8 24-3" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M110 81q12-5 24 3" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/>',
+    laugh:'<path d="M66 88q12-8 24-2" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M110 86q12-6 24 2" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/>',
+    side:'<path d="M66 93q12-3 24 1" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M110 92q12-3 24 0" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/>'
+  }[mood];
+  const eye = (cx,open=1,look=0) => `<ellipse cx="${cx}" cy="104" rx="8.5" ry="${6*open}" fill="#fff"/><circle cx="${cx+look}" cy="${104}" r="${4.6*Math.min(1,open+.2)}" fill="#2A1D18"/><circle cx="${cx+look+1.6}" cy="102.4" r="1.4" fill="#fff"/><path d="M${cx-9} ${104-6*open+1}q9-${4*open} 18 0" stroke="#2A1D18" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+  const eyes = {
+    smirk: eye(78,.62,1)+eye(122,.62,1),
+    wink: eye(78,.75,0)+'<path d="M113 106q9-7 18 0" stroke="#2A1D18" stroke-width="3" fill="none" stroke-linecap="round"/>',
+    shock: eye(78,1.15,0)+eye(122,1.15,0),
+    laugh: '<path d="M70 106q8-8 16 0" stroke="#2A1D18" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M114 106q8-8 16 0" stroke="#2A1D18" stroke-width="3" fill="none" stroke-linecap="round"/>',
+    side: eye(78,.55,3.5)+eye(122,.55,3.5)
+  }[mood];
+  const mouth = {
+    smirk:'<path d="M90 136q12 4 22-5" stroke="#8A4A3A" stroke-width="3" fill="none" stroke-linecap="round"/>',
+    wink:'<path d="M86 132q14 12 28 0" fill="#B5544A"/><path d="M90 133q10 4 20 0" fill="#fff"/>',
+    shock:'<ellipse cx="100" cy="137" rx="7" ry="9" fill="#7A3A30"/><ellipse cx="100" cy="141" rx="4" ry="3" fill="#D9776A"/>',
+    laugh:'<path d="M82 128q18 22 36 0z" fill="#7A3A30"/><path d="M86 129q14 5 28 0v2q-14 4-28 0z" fill="#fff"/><path d="M92 140q8 4 16 0" stroke="#D9776A" stroke-width="4" stroke-linecap="round"/>',
+    side:'<path d="M92 136h12q4 0 6-3" stroke="#8A4A3A" stroke-width="3" fill="none" stroke-linecap="round"/>'
+  }[mood];
+  const extra = {
+    smirk:'', wink:'<g transform="translate(150,60)"><path d="M0 -8l2.4 5.6 6 .6-4.6 4 1.4 6-5.2-3.2-5.2 3.2 1.4-6-4.6-4 6-.6z" fill="#FFD84A"/></g>',
+    shock:'<g fill="#7FC8FF"><path d="M150 72q6 10 0 14q-6-4 0-14z"/></g><path d="M40 60l-10-8M44 50l-6-12M160 50l6-12" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+    laugh:'<path d="M58 118q-3 6 3 8M142 118q3 6-3 8" stroke="#7FC8FF" stroke-width="3" fill="none" stroke-linecap="round"/>',
+    side:'<text x="150" y="56" font-family="Mitr" font-size="26" fill="#1C2236" stroke="#fff" stroke-width="3" paint-order="stroke">…</text>'
+  }[mood];
+  const arm = mood==='wink' ? `<g><path d="M150 236q12-34 26-50" stroke="#F4F6FA" stroke-width="22" stroke-linecap="round"/><rect x="166" y="160" width="26" height="24" rx="8" fill="${SKIN}"/><path d="M170 168h18M170 175h18" stroke="${SKIN_D}" stroke-width="2" stroke-linecap="round"/><rect x="164" y="140" width="10" height="26" rx="5" fill="${SKIN}" transform="rotate(-12 169 153)"/></g>` : '';
+  return `<svg viewBox="0 0 200 240" role="img" aria-label="ครูเจ">
+    <path d="M30 240q2-44 40-56h60q38 12 40 56z" fill="#F4F6FA" stroke="#C9D1DE" stroke-width="2"/>
+    <path d="M100 196v44" stroke="#C9D1DE" stroke-width="2"/><circle cx="100" cy="212" r="2.4" fill="#C9D1DE"/><circle cx="100" cy="230" r="2.4" fill="#C9D1DE"/>
+    <path d="M84 168h32v22q-16 10-32 0z" fill="${SKIN_D}"/>
+    <path d="M70 182l30 22 30-22-6-10-24 16-24-16z" fill="#FFFFFF" stroke="#C9D1DE" stroke-width="2" stroke-linejoin="round"/>
+    <ellipse cx="46" cy="110" rx="9" ry="13" fill="${SKIN}"/><ellipse cx="154" cy="110" rx="9" ry="13" fill="${SKIN}"/>
+    <path d="M48 96q0-50 52-52q52 2 52 52q0 46-28 66q-12 9-24 9t-24-9q-28-20-28-66z" fill="${SKIN}"/>
+    <path d="M98 108q-4 14 0 18q4 2 7-1" stroke="${SKIN_D}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <ellipse cx="66" cy="124" rx="9" ry="5" fill="#F09A8A" opacity=".35"/><ellipse cx="134" cy="124" rx="9" ry="5" fill="#F09A8A" opacity=".35"/>
+    ${eyes}${mouth}
+    <path d="M44 104q-6-50 26-70q16-12 34-12q30 0 44 18q16 18 10 62q-4-16-10-24q2 10-2 16q-4-14-12-20q-4 10-12 12q2-8 0-14q-8 10-20 12q4-6 2-12q-10 10-24 10q6-6 6-12q-10 8-22 8q-8 12-10 26z" fill="${HAIR}"/>
+    <path d="M70 40q16-12 36-10M118 34q18 4 26 18M60 54q8-10 18-14" stroke="${HAIR_HI}" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M80 66l-8 13M96 64l-5 15M112 64l-2 14M128 66l3 12M70 62l-10 10" stroke="${HAIR}" stroke-width="6" stroke-linecap="round"/>
+    ${brows}${extra}${arm}
+  </svg>`;
+}
+
+const OPEN = ['อ่าว ติดเหรอ ครูใบ้ให้นิดนึงนะ','ยอมแพ้แล้วเหรอ เอ้า ใบ้ให้ก็ได้','เรียกครูทำไม คิดถึงเหรอ ล้อเล่น ใบ้ให้','อืม... ครูใบ้ให้ แต่อย่าบอกใครนะ'];
+const MORE = ['ยังไม่ออกอีกเหรอ งั้นใบ้ชัด ๆ เลย','โอเค ใบ้หนักให้ อันนี้เกือบเฉลยแล้วนะ'];
+const NONE = 'หน้านี้แค่อ่านแล้วกดไปต่อได้เลย ถ้าติดตรงไหนตอนทำภารกิจ ค่อยกดเรียกครู ถ้ายังติดจริง ๆ ยกมือเรียกครูตัวจริงได้เลย';
+const OUT = 'โควตาใบ้หมดแล้วจ้า ลองคิดเองก่อน หรือปรึกษาเพื่อนข้าง ๆ ได้ แต่ห้ามลอกนะ ครูเห็นนะ';
+let left = 3; const seen = {};
+async function spend(){ if(window.GB&&GB.online){ const r=await GB.hint(); if(!r){ left=Math.max(0,left-1); return true; } left=r.left; return !r.denied; } left--; return true; }
+if(window.GB&&GB.online) GB.hint(true).then(r=>{ if(r) left=r.left; });
+function outCard(){ card.innerHTML=`<div class="kjh-row"><div class="k">${kruJ('side')}</div><div class="kjh-b">${OUT}</div></div><div class="kjh-act"><span></span><button class="kjh-ok">โอเค</button></div>`; card.querySelector('.kjh-ok').onclick=close; }
+const css = document.createElement('style');
+css.textContent = `body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
+.kjh-btn{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:50;display:flex;align-items:center;gap:6px;border:0;border-radius:40px;padding:4px 14px 4px 4px;background:linear-gradient(135deg,#1E88E5,#4FB3FF);color:#fff;font-family:Mitr,sans-serif;font-size:.95rem;box-shadow:0 6px 18px rgba(30,136,229,.45);cursor:pointer}
+.kjh-btn .f{width:44px;height:44px;border-radius:50%;background:#DCEEFF;overflow:hidden;display:block}
+.kjh-btn .f svg{width:100%;height:auto;margin-top:-2px}
+.kjh-btn .q{position:absolute;left:34px;top:-2px;width:20px;height:20px;border-radius:50%;background:#FFD84A;color:#1C2236;font-size:.8rem;display:grid;place-items:center;border:2px solid #fff}
+.kjh-back{position:fixed;inset:0;z-index:60;background:rgba(10,16,34,.45);display:none}
+.kjh-back.on{display:block}
+.kjh-card{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translate(-50%,120%);z-index:61;width:min(520px,94vw);background:linear-gradient(160deg,#1E88E5,#4FB3FF);border-radius:24px;padding:14px 14px 14px;transition:transform .3s cubic-bezier(.3,1.3,.5,1);color:#fff;font-family:Sarabun,sans-serif}
+.kjh-card.on{transform:translate(-50%,0)}
+.kjh-row{display:flex;gap:10px;align-items:flex-end}
+.kjh-row .k{width:96px;flex:none;margin-bottom:-14px}
+.kjh-b{position:relative;flex:1;background:#fff;color:#1C2236;border-radius:16px;padding:10px 14px;font-size:1rem;line-height:1.55;box-shadow:0 3px 0 rgba(0,0,0,.12);margin-bottom:10px}
+.kjh-b::after{content:"";position:absolute;left:-12px;bottom:16px;border:7px solid transparent;border-right:12px solid #fff}
+.kjh-b small{display:block;font-family:Mitr,sans-serif;color:#1E88E5;font-size:.82rem;margin-bottom:2px}
+.kjh-act{display:flex;gap:8px;align-items:center;margin-top:12px}
+.kjh-act span{flex:1;font-family:Mitr,sans-serif;font-size:.85rem;opacity:.95}
+.kjh-act button{border:0;border-radius:12px;padding:8px 14px;font-family:Mitr,sans-serif;font-size:.95rem;cursor:pointer}
+.kjh-more{background:#FFD84A;color:#1C2236}.kjh-ok{background:#fff;color:#1E88E5}
+.kjh-act button:disabled{opacity:.45;cursor:not-allowed}
+@media print{.kjh-btn,.kjh-card,.kjh-back{display:none!important}}`;
+document.head.appendChild(css);
+const btn = document.createElement('button'); btn.className='kjh-btn'; btn.type='button'; btn.setAttribute('aria-label','ขอให้ครูเจใบ้');
+btn.innerHTML = `<span class="f">${kruJ('smirk')}</span><span class="q">?</span>ขอใบ้`;
+const back = document.createElement('div'); back.className='kjh-back';
+const card = document.createElement('div'); card.className='kjh-card'; card.setAttribute('role','dialog'); card.setAttribute('aria-label','คำใบ้จากครูเจ');
+document.body.append(btn, back, card);
+function ctx(){ const app=document.getElementById('app')||document.body; const h=[...app.querySelectorAll('h2')].map(e=>e.textContent).join(' | ');
+  return h + ' || ' + (app.textContent||'').slice(0,240) + (document.getElementById('map')?' [MAP]':''); }
+function find(){ const app=document.getElementById('app')||document.body; const h2=[...app.querySelectorAll('h2')].map(e=>e.textContent).join(' | '); const list=HINTS[LV]||[];
+  for(const [re,h] of list){ try{ if(new RegExp(re).test(h2)) return {k:re,h}; }catch(e){} }
+  const c=ctx(); for(const [re,h] of list){ try{ if(/MAP|ซ้อมช่วงที่/.test(re) && new RegExp(re).test(c)) return {k:re,h}; }catch(e){} } return null; }
+function show(tier, mood, intro){
+  const f=find(); const key=f?f.k:'_';
+  let text, label='';
+  if(!f){ text=NONE; mood='smirk'; intro='ตรงนี้ยังไม่ต้องใช้คำใบ้หรอก ไม่เสียโควตานะ'; }
+  else { const t=Math.min(tier, f.h.length-1); text=f.h[t]; label = f.h.length>1 ? (t===0?'ใบ้เบา ๆ':'ใบ้หนัก') : 'คำใบ้'; seen[key]=Math.max(seen[key]??-1,t); }
+  const canMore = f && (seen[key]??-1) < f.h.length-1;
+  card.innerHTML = `<div class="kjh-row"><div class="k">${kruJ(mood)}</div><div class="kjh-b"><small>${intro}</small>${label?`<small style="color:#E08E00">${label}</small>`:''}${text}</div></div>
+    <div class="kjh-act"><span>ใบ้ได้อีก ${left} ครั้งในด่านนี้</span>${canMore?`<button class="kjh-more" ${left<=0?'disabled':''}>ใบ้อีก</button>`:''}<button class="kjh-ok">เข้าใจแล้ว</button></div>`;
+  card.querySelector('.kjh-ok').onclick=close;
+  const m=card.querySelector('.kjh-more'); if(m) m.onclick=async()=>{ if(left<=0) return; if(!(await spend())){ outCard(); return; } show((seen[key]??0)+1,'laugh',MORE[Math.floor(Math.random()*MORE.length)]); };
+}
+async function open(){
+  const f=find(); const key=f?f.k:'_';
+  back.classList.add('on'); card.classList.add('on');
+  if(f && seen[key]!==undefined){ show(seen[key],'smirk','ทวนให้อีกรอบ อันนี้ไม่นับโควตานะ'); }
+  else if(f && left<=0 && !(window.GB&&GB.online)){ card.innerHTML=`<div class="kjh-row"><div class="k">${kruJ('side')}</div><div class="kjh-b">${OUT}</div></div><div class="kjh-act"><span></span><button class="kjh-ok">โอเค</button></div>`; card.querySelector('.kjh-ok').onclick=close; }
+  else { if(f && !(await spend())){ outCard(); return; } show(0,'wink',OPEN[Math.floor(Math.random()*OPEN.length)]); }
+  setTimeout(()=>{ const b=card.querySelector('.kjh-ok'); b&&b.focus(); },50);
+}
+function close(){ back.classList.remove('on'); card.classList.remove('on'); btn.focus(); }
+btn.onclick=open; back.onclick=close; document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&card.classList.contains('on')) close(); });
+})();
+
+</script><!--kjh-->
+</body>
+</html>
