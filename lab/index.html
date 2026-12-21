@@ -89,6 +89,16 @@ ul.tests{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;font-size
     <p id="subMsg"></p>
   </section>
 
+  <section class="card" id="show" hidden>
+    <div class="row" style="justify-content:space-between">
+      <h2>🏆 ประกวดสัตว์เดือนนี้</h2>
+      <span id="starsLeft" style="font-weight:700"></span>
+    </div>
+    <p id="showNote">ให้ดาวได้วันละ 3 ดวง (เพื่อนคนเดิมได้วันละ 1 ดวง ให้ตัวเองไม่ได้) เข้าประกวดได้เมื่อสัตว์ฟักแล้ว</p>
+    <table><thead><tr><th>อันดับ</th><th>สัตว์</th><th>เจ้าของ</th><th>ดาว</th><th></th></tr></thead><tbody id="showList"></tbody></table>
+    <p id="showMsg"></p>
+  </section>
+
   <section class="card" id="tests" hidden>
     <h2>ทดสอบความปลอดภัย (ลองโกงระบบด้วยตัวเอง)</h2>
     <p>ปุ่มนี้จะพยายามทำสิ่งที่นักเรียนไม่ควรทำได้ ทุกข้อควรขึ้น <span class="pass">กันได้ ✓</span></p>
@@ -128,10 +138,11 @@ ul.tests{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;font-size
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=6"></script>
-<script src="api.js?v=6"></script>
+<script src="config.js?v=7"></script>
+<script src="api.js?v=7"></script>
 <script>
 const $ = id => document.getElementById(id);
+const PET = s => ['🥚', '🐣', '🐥', '🐤', '🐔', '🦚'][s] || '🥚';
 const show = (id, on = true) => { $(id).hidden = !on; };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function fail(msg) { $('err').textContent = msg; show('err'); }
@@ -149,7 +160,7 @@ function fail(msg) { $('err').textContent = msg; show('err'); }
 })();
 
 async function render(session) {
-  show('login', !session); show('me', !!session); show('tests', !!session); show('teacher', false); show('points', false); show('shop', false); show('game', false);
+  show('login', !session); show('me', !!session); show('tests', !!session); show('teacher', false); show('points', false); show('shop', false); show('game', false); show('show', false);
   if (!session) return;
   try {
     const p = await LabAPI.getMyProfile();
@@ -159,7 +170,18 @@ async function render(session) {
       `<dt>บทบาท</dt><dd>${p.role === 'teacher' ? 'ครู' : 'นักเรียน'}</dd>` +
       `<dt>ไข่สายพันธุ์</dt><dd>หมายเลข ${p.egg_species} / 10</dd>` +
       `<dt>ขั้นการเติบโต</dt><dd>${p.pet_stage === 0 ? 'ยังเป็นไข่' : 'ขั้น ' + p.pet_stage}</dd>`;
-    $('egg').textContent = ['🥚', '🐣', '🐥', '🐤', '🐔', '🦚'][p.pet_stage] || '🥚';
+    $('egg').textContent = PET(p.pet_stage);
+    const board = await LabAPI.getPetShow();
+    const isT = p.role === 'teacher';
+    const left = isT ? 0 : await LabAPI.getStarsLeft();
+    $('starsLeft').textContent = isT ? '' : '⭐ เหลือวันนี้ ' + left + ' ดวง';
+    $('showList').innerHTML = !board.length ? '<tr><td colspan="5">ยังไม่มีสัตว์ที่ฟักแล้วเข้าประกวด</td></tr>' :
+      board.map(b => `<tr><td>${b.rank}</td><td style="font-size:22px">${PET(b.pet_stage)} <small>#${b.egg_species}</small></td>` +
+        `<td>${esc(b.display_name)}${b.student_id === p.id ? ' (ฉัน)' : ''}</td><td>⭐ ${b.stars}</td><td>` +
+        (isT ? `<button class="ghost" data-reward="${b.student_id}" data-rank="${b.rank}">ให้แต้มรางวัล</button>`
+          : b.student_id === p.id ? '' : b.starred_today ? '<small>ให้แล้ววันนี้</small>'
+          : `<button data-star="${b.student_id}" ${left <= 0 ? 'disabled' : ''}>⭐ ให้ดาว</button>`) + '</td></tr>').join('');
+    show('show');
     const potion = (await LabAPI.getShopItems()).find(i => i.code === 'hatch_potion');
     if (p.role === 'student') {
       $('bal').textContent = await LabAPI.getPointBalance();
@@ -264,6 +286,12 @@ async function runTests() {
   // 15) เพิ่มสิทธิ์ส่งงานให้ตัวเอง
   r = await sb.rpc('teacher_grant_attempt', { p_student: user.id, p_level: 1, p_extra: 5 });
   add('เพิ่มสิทธิ์ส่งงานให้ตัวเอง', !!r.error || me.role === 'teacher', me.role === 'teacher' ? 'ข้าม: บัญชีนี้เป็นครู' : r.error?.message);
+  // 16) ให้ดาวตัวเอง
+  r = await sb.rpc('give_star', { p_receiver: user.id });
+  add('ให้ดาวสัตว์ของตัวเอง', !!r.error, r.error?.message);
+  // 17) เพิ่มดาวลงตารางตรงๆ
+  r = await sb.from('pet_show_stars').insert({ giver_id: user.id, receiver_id: user.id, given_on: '2099-01-01' }).select();
+  add('ปั๊มดาวลงตารางประกวดเอง', !!r.error, r.error?.message);
   render((await sb.auth.getSession()).data.session);
 }
 
@@ -305,6 +333,20 @@ async function runTests() {
       $('gMsg').textContent = 'เพิ่มแล้ว (รวมสิทธิ์พิเศษด่านนี้ ' + n + ' ครั้ง)';
       render(await LabAPI.getSession());
     } catch (e) { $('gMsg').textContent = 'ไม่สำเร็จ: ' + e.message; }
+  };
+  $('showList').onclick = async ev => {
+    const st = ev.target.closest('[data-star]'), rw = ev.target.closest('[data-reward]');
+    if (st) {
+      st.disabled = true;
+      try { const r = await LabAPI.giveStar(st.dataset.star); $('showMsg').textContent = 'ให้ดาวแล้ว เหลือ ' + r.stars_left_today + ' ดวง'; }
+      catch (e) { $('showMsg').textContent = 'ให้ดาวไม่สำเร็จ: ' + e.message; }
+      render(await LabAPI.getSession());
+    }
+    if (rw) {   // เติมฟอร์มเพิ่มแต้มให้ครู แล้วครูกดบันทึกเอง
+      $('fStudent').value = rw.dataset.reward; $('fKind').value = 'reward';
+      $('fReason').value = 'ประกวดสัตว์ ' + new Date().toLocaleDateString('th-TH', { month: 'long', year: 'numeric' }) + ' อันดับ ' + rw.dataset.rank;
+      $('fAmount').focus(); $('fMsg').textContent = 'ใส่จำนวนแต้มแล้วกดบันทึก';
+    }
   };
   $('btnPrice').onclick = async () => {
     try {

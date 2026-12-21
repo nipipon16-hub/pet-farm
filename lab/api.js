@@ -101,6 +101,25 @@
       return data;
     },
 
+    // ===== ประกวดสัตว์ =====
+    async getPetShow(month) {
+      const { data, error } = await sb.rpc('pet_show_board', month ? { p_month: month } : {});
+      if (error) throw error;
+      return data;
+    },
+
+    async getStarsLeft() {
+      const { data, error } = await sb.rpc('my_stars_left_today');
+      if (error) throw error;
+      return data;
+    },
+
+    async giveStar(receiverId) {
+      const { data, error } = await sb.rpc('give_star', { p_receiver: receiverId });
+      if (error) throw error;
+      return data; // { stars_left_today }
+    },
+
     async teacherGrantAttempt(studentId, levelNo, extra = 1) {
       const { data, error } = await sb.rpc('teacher_grant_attempt', { p_student: studentId, p_level: levelNo, p_extra: extra });
       if (error) throw error;
