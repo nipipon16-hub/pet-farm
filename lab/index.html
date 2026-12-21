@@ -111,7 +111,7 @@ ul.tests{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;font-size
     <h2 style="margin-top:18px">ผลเกมร้านก๋วยเตี๋ยว (คะแนนดีที่สุด / จำนวนครั้งที่ส่ง)</h2>
     <div style="overflow-x:auto"><table id="tGame"></table></div>
     <div class="row" style="margin-top:8px">
-      <span>เพิ่มสิทธิ์ส่ง 1 ครั้ง ให้</span><select id="gStudent"></select>
+      <span>เพิ่มสิทธิ์ส่ง 1 ครั้ง (เฉพาะด่านที่จำกัดจำนวนครั้ง) ให้</span><select id="gStudent"></select>
       <span>ด่าน</span><input id="gLevel" type="number" min="1" max="12" value="1" style="width:70px">
       <button id="btnGrant">เพิ่มสิทธิ์</button>
     </div>
@@ -128,8 +128,8 @@ ul.tests{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;font-size
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=5"></script>
-<script src="api.js?v=5"></script>
+<script src="config.js?v=6"></script>
+<script src="api.js?v=6"></script>
 <script>
 const $ = id => document.getElementById(id);
 const show = (id, on = true) => { $(id).hidden = !on; };
@@ -171,11 +171,13 @@ async function render(session) {
       show('noLedger', !led.length); show('points');
       const lv = await LabAPI.getMyLevels();
       $('lvList').innerHTML = lv.map(l => `<tr><td>${l.level_no}. ${esc(l.title)}</td>` +
-        `<td>${l.best == null ? '-' : l.best + ' / ' + l.max_score}</td><td>${l.used} / ${l.allowed} ครั้ง</td>` +
+        `<td>${l.best == null ? '-' : l.best + ' / ' + l.max_score}</td><td>${l.used} ครั้ง${l.allowed == null ? '' : ' / ' + l.allowed}</td>` +
         `<td>${l.due_at ? new Date(l.due_at).toLocaleString('th-TH') : 'ไม่กำหนด'}</td></tr>`).join('');
       const l1 = lv.find(l => l.level_no === 1);
-      $('btnSubmit').disabled = !l1 || l1.used >= l1.allowed;
-      $('btnSubmit').textContent = !l1 ? 'ไม่มีด่าน 1' : l1.used >= l1.allowed ? 'ใช้สิทธิ์ส่งครบแล้ว' : `ส่งงานด่าน 1 (เหลือ ${l1.allowed - l1.used} ครั้ง)`;
+      const full = l1 && l1.allowed != null && l1.used >= l1.allowed;
+      $('btnSubmit').disabled = !l1 || full;
+      $('btnSubmit').textContent = !l1 ? 'ไม่มีด่าน 1' : full ? 'ใช้สิทธิ์ส่งครบแล้ว'
+        : l1.allowed == null ? 'ส่งงานด่าน 1 (ส่งได้ไม่จำกัด นับครั้งที่ดีที่สุด)' : `ส่งงานด่าน 1 (เหลือ ${l1.allowed - l1.used} ครั้ง)`;
       show('game');
       if (potion) {
         $('potionName').textContent = potion.name; $('potionPrice').textContent = potion.price;
@@ -292,7 +294,7 @@ async function runTests() {
     const answers = Object.fromEntries(['q1', 'q2', 'q3', 'q4'].map(q => [q, $(q).value]));
     try {
       const r = await LabAPI.submitLevel(1, answers);
-      $('subMsg').textContent = `ได้ ${r.score} / ${r.max_score} คะแนน (ดีที่สุด ${r.best}) · ครั้งที่ ${r.attempt_no} เหลือ ${r.attempts_left} ครั้ง` +
+      $('subMsg').textContent = `ได้ ${r.score} / ${r.max_score} คะแนน (ดีที่สุด ${r.best}) · ครั้งที่ ${r.attempt_no}${r.attempts_left == null ? '' : ' เหลือ ' + r.attempts_left + ' ครั้ง'}` +
         (r.volunteer_awarded ? ' · ส่งตรงเวลา +1 แต้มจิตอาสา 🎉' : r.on_time ? '' : ' · ส่งช้า (ไม่ได้แต้มจิตอาสา)');
     } catch (e) { $('subMsg').textContent = 'ส่งไม่สำเร็จ: ' + e.message; }
     render(await LabAPI.getSession());

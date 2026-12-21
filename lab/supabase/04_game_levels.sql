@@ -1,7 +1,7 @@
 -- =====================================================================
 -- ขั้นที่ 4: ส่งงานด่านเกมร้านก๋วยเตี๋ยว — รันหลังไฟล์ 03
 -- หลัก: เกมส่ง "คำตอบ/สิ่งที่ทำ" เท่านั้น เซิร์ฟเวอร์ตรวจและคิดคะแนนเอง (นักเรียนส่งตัวเลขคะแนนไม่ได้)
--- ค่าตั้งต่อด่าน: คะแนนเต็ม (.0/.5, รวมทุกด่าน ≤ 70), ส่งได้กี่ครั้ง (นับครั้งที่ดีที่สุด), วันเปิด/กำหนดส่ง
+-- ค่าตั้งต่อด่าน: คะแนนเต็ม (.0/.5, รวมทุกด่าน ≤ 70), ส่งได้กี่ครั้ง (ค่าเริ่มต้น = ไม่จำกัด, นับครั้งที่ดีที่สุด), วันเปิด/กำหนดส่ง
 -- ส่งตรงเวลาครั้งแรกของด่าน → +1 แต้มจิตอาสา (ด่านละครั้งเดียว) ส่งช้ายังได้คะแนนแต่ไม่ได้แต้ม
 -- =====================================================================
 
@@ -10,12 +10,15 @@ create table if not exists public.game_levels (
   level_no     int primary key check (level_no between 1 and 12),
   title        text not null,
   max_score    numeric(4,1) not null check (max_score > 0 and max_score * 2 = trunc(max_score * 2)),
-  max_attempts int not null default 3 check (max_attempts between 1 and 20),
+  max_attempts int check (max_attempts between 1 and 20),  -- null = ส่งได้ไม่จำกัด
   grader       text not null default 'answer_key' check (grader in ('answer_key')), -- ด่านจำลองจะเพิ่มตัวตรวจภายหลัง
   opens_at     timestamptz,             -- null = เปิดแล้ว
   due_at       timestamptz,             -- null = ไม่มีกำหนดส่ง (นับว่าตรงเวลาเสมอ)
   active       boolean not null default true
 );
+-- สำหรับฐานข้อมูลที่สร้างจากเวอร์ชันก่อน (ส่งได้ 3 ครั้ง) → เปลี่ยนเป็นไม่จำกัดเป็นค่าเริ่มต้น
+alter table public.game_levels alter column max_attempts drop not null;
+alter table public.game_levels alter column max_attempts drop default;
 alter table public.game_levels enable row level security;
 revoke all on public.game_levels from anon, authenticated;
 grant select on public.game_levels to authenticated;
@@ -137,7 +140,7 @@ begin
   select count(*) into v_used from public.level_attempts where student_id = v_me.id and level_no = p_level;
   v_allowed := v_lv.max_attempts + coalesce(
     (select extra from public.level_extra_attempts where student_id = v_me.id and level_no = p_level), 0);
-  if v_used >= v_allowed then raise exception 'ใช้สิทธิ์ส่งครบ % ครั้งแล้ว ขอครูเพิ่มสิทธิ์ได้', v_allowed; end if;
+  if v_allowed is not null and v_used >= v_allowed then raise exception 'ใช้สิทธิ์ส่งครบ % ครั้งแล้ว ขอครูเพิ่มสิทธิ์ได้', v_allowed; end if;
 
   v_score := case v_lv.grader
                when 'answer_key' then public.grade_answer_key(p_level, p_answers, v_lv.max_score)
@@ -159,7 +162,7 @@ begin
 
   select max(score) into v_best from public.level_attempts where student_id = v_me.id and level_no = p_level;
   return jsonb_build_object('score', v_score, 'best', v_best, 'max_score', v_lv.max_score,
-    'attempt_no', v_used + 1, 'attempts_left', v_allowed - v_used - 1,
+    'attempt_no', v_used + 1, 'attempts_left', v_allowed - v_used - 1,   -- null = ไม่จำกัด
     'on_time', v_on_time, 'volunteer_awarded', v_awarded);
 end;
 $$;
@@ -228,7 +231,7 @@ grant execute on function public.teacher_grant_attempt(uuid, int, int) to authen
 
 -- ---------- ด่านตัวอย่างสำหรับทดสอบ (แก้/ลบได้) ----------
 insert into public.game_levels (level_no, title, max_score, max_attempts)
-values (1, 'ด่าน 1 (ตัวอย่างทดสอบระบบ)', 5.0, 3)
+values (1, 'ด่าน 1 (ตัวอย่างทดสอบระบบ)', 5.0, null)
 on conflict (level_no) do nothing;
 insert into public.level_answer_keys (level_no, answer_key)
 values (1, '{"items":[{"id":"q1","answer":"B","points":1},{"id":"q2","answer":"A","points":1},
