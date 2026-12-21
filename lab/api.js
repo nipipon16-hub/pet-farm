@@ -120,6 +120,25 @@
       return data; // { stars_left_today }
     },
 
+    // ===== ดวลสัตว์ =====
+    async duel(opponentId) {
+      const { data, error } = await sb.rpc('duel', { p_opponent: opponentId });
+      if (error) throw error;
+      return data; // { won, win_prob, opponent_name, my_stage, opponent_stage }
+    },
+
+    async getDuelBoard(weekStart) {
+      const { data, error } = await sb.rpc('duel_board', weekStart ? { p_week_start: weekStart } : {});
+      if (error) throw error;
+      return data;
+    },
+
+    async getMyRecentDuels() {
+      const { data, error } = await sb.rpc('my_recent_duels');
+      if (error) throw error;
+      return data;
+    },
+
     async teacherGrantAttempt(studentId, levelNo, extra = 1) {
       const { data, error } = await sb.rpc('teacher_grant_attempt', { p_student: studentId, p_level: levelNo, p_extra: extra });
       if (error) throw error;

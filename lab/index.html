@@ -99,6 +99,14 @@ ul.tests{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;font-size
     <p id="showMsg"></p>
   </section>
 
+  <section class="card" id="duelCard" hidden>
+    <h2>⚔️ ดวลสัตว์ — อันดับสัปดาห์นี้</h2>
+    <p>ดวลได้ไม่จำกัด สัตว์ที่โตกว่าได้เปรียบเล็กน้อย · อันดับนับชนะ แต่ชนะเพื่อนคนเดิมนับได้วันละ 3 ครั้ง</p>
+    <div class="msg" id="duelResult" hidden style="font-size:17px;text-align:center"></div>
+    <table><thead><tr><th>อันดับ</th><th>สัตว์</th><th>เจ้าของ</th><th>ชนะ</th><th>ดวล</th><th></th></tr></thead><tbody id="duelList"></tbody></table>
+    <div id="recentWrap" hidden><h2 style="margin-top:14px">การดวลล่าสุดของฉัน</h2><ul id="recent" style="margin:0;padding-left:20px;color:var(--muted)"></ul></div>
+  </section>
+
   <section class="card" id="tests" hidden>
     <h2>ทดสอบความปลอดภัย (ลองโกงระบบด้วยตัวเอง)</h2>
     <p>ปุ่มนี้จะพยายามทำสิ่งที่นักเรียนไม่ควรทำได้ ทุกข้อควรขึ้น <span class="pass">กันได้ ✓</span></p>
@@ -138,8 +146,8 @@ ul.tests{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;font-size
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=7"></script>
-<script src="api.js?v=7"></script>
+<script src="config.js?v=8"></script>
+<script src="api.js?v=8"></script>
 <script>
 const $ = id => document.getElementById(id);
 const PET = s => ['🥚', '🐣', '🐥', '🐤', '🐔', '🦚'][s] || '🥚';
@@ -160,7 +168,7 @@ function fail(msg) { $('err').textContent = msg; show('err'); }
 })();
 
 async function render(session) {
-  show('login', !session); show('me', !!session); show('tests', !!session); show('teacher', false); show('points', false); show('shop', false); show('game', false); show('show', false);
+  show('login', !session); show('me', !!session); show('tests', !!session); show('teacher', false); show('points', false); show('shop', false); show('game', false); show('show', false); show('duelCard', false);
   if (!session) return;
   try {
     const p = await LabAPI.getMyProfile();
@@ -182,6 +190,26 @@ async function render(session) {
           : b.student_id === p.id ? '' : b.starred_today ? '<small>ให้แล้ววันนี้</small>'
           : `<button data-star="${b.student_id}" ${left <= 0 ? 'disabled' : ''}>⭐ ให้ดาว</button>`) + '</td></tr>').join('');
     show('show');
+
+    const dboard = await LabAPI.getDuelBoard();
+    const canDuel = !isT && p.pet_stage >= 1;
+    $('duelList').innerHTML = !dboard.length ? '<tr><td colspan="6">ยังไม่มีสัตว์ที่ฟักแล้ว</td></tr>' :
+      dboard.map(b => {
+        const pct = Math.round(Math.max(20, Math.min(80, 50 + 5 * (p.pet_stage - b.pet_stage))));
+        return `<tr><td>${b.rank}</td><td style="font-size:22px">${PET(b.pet_stage)}</td>` +
+          `<td>${esc(b.display_name)}${b.student_id === p.id ? ' (ฉัน)' : ''}</td><td>${b.wins}</td><td>${b.played}</td><td>` +
+          (isT ? `<button class="ghost" data-dreward="${b.student_id}" data-rank="${b.rank}">ให้แต้มรางวัล</button>`
+            : b.student_id === p.id ? '' : canDuel ? `<button data-duel="${b.student_id}">⚔️ ดวล <small>(${pct}%)</small></button>` : '') +
+          '</td></tr>';
+      }).join('');
+    if (!isT) {
+      const rec = await LabAPI.getMyRecentDuels();
+      $('recent').innerHTML = rec.map(d => `<li>${d.won ? '🏆 ชนะ' : '💥 แพ้'} ${esc(d.opponent_name)} ` +
+        `<small>(${d.i_challenged ? 'เราท้า' : 'ถูกท้า'} · ${new Date(d.played_at).toLocaleString('th-TH')})</small></li>`).join('');
+      show('recentWrap', rec.length > 0);
+      if (p.pet_stage < 1) { $('duelResult').textContent = 'ฟักสัตว์ก่อนถึงจะดวลได้'; show('duelResult'); }
+    }
+    show('duelCard');
     const potion = (await LabAPI.getShopItems()).find(i => i.code === 'hatch_potion');
     if (p.role === 'student') {
       $('bal').textContent = await LabAPI.getPointBalance();
@@ -292,6 +320,12 @@ async function runTests() {
   // 17) เพิ่มดาวลงตารางตรงๆ
   r = await sb.from('pet_show_stars').insert({ giver_id: user.id, receiver_id: user.id, given_on: '2099-01-01' }).select();
   add('ปั๊มดาวลงตารางประกวดเอง', !!r.error, r.error?.message);
+  // 18) บันทึกว่าชนะดวลเอง
+  r = await sb.from('pet_duels').insert({ challenger_id: user.id, opponent_id: user.id, winner_id: user.id, challenger_stage: 5, opponent_stage: 1, win_prob: 1, played_on: '2099-01-01' }).select();
+  add('บันทึกผลชนะดวลเอง', !!r.error, r.error?.message);
+  // 19) ดวลกับตัวเองเพื่อปั๊มชนะ
+  r = await sb.rpc('duel', { p_opponent: user.id });
+  add('ดวลกับตัวเองเพื่อปั๊มชนะ', !!r.error, r.error?.message);
   render((await sb.auth.getSession()).data.session);
 }
 
@@ -345,6 +379,25 @@ async function runTests() {
     if (rw) {   // เติมฟอร์มเพิ่มแต้มให้ครู แล้วครูกดบันทึกเอง
       $('fStudent').value = rw.dataset.reward; $('fKind').value = 'reward';
       $('fReason').value = 'ประกวดสัตว์ ' + new Date().toLocaleDateString('th-TH', { month: 'long', year: 'numeric' }) + ' อันดับ ' + rw.dataset.rank;
+      $('fAmount').focus(); $('fMsg').textContent = 'ใส่จำนวนแต้มแล้วกดบันทึก';
+    }
+  };
+  $('duelList').onclick = async ev => {
+    const dl = ev.target.closest('[data-duel]'), rw = ev.target.closest('[data-dreward]');
+    if (dl) {
+      document.querySelectorAll('[data-duel]').forEach(b => b.disabled = true);
+      $('duelResult').className = 'msg'; $('duelResult').textContent = '⚔️ กำลังดวล...'; show('duelResult');
+      try {
+        const r = await LabAPI.duel(dl.dataset.duel);
+        $('duelResult').className = 'msg ' + (r.won ? '' : 'warn');
+        $('duelResult').style.background = r.won ? '#ECFDF3' : '';
+        $('duelResult').textContent = (r.won ? '🏆 ชนะ ' : '💥 แพ้ ') + r.opponent_name + ` (โอกาสชนะ ${Math.round(r.win_prob * 100)}%)`;
+      } catch (e) { $('duelResult').className = 'msg bad'; $('duelResult').textContent = 'ดวลไม่สำเร็จ: ' + e.message; }
+      render(await LabAPI.getSession());
+    }
+    if (rw) {
+      $('fStudent').value = rw.dataset.dreward; $('fKind').value = 'reward';
+      $('fReason').value = 'ดวลสัตว์ สัปดาห์ ' + new Date().toLocaleDateString('th-TH') + ' อันดับ ' + rw.dataset.rank;
       $('fAmount').focus(); $('fMsg').textContent = 'ใส่จำนวนแต้มแล้วกดบันทึก';
     }
   };
