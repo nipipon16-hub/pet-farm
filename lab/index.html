@@ -159,8 +159,8 @@ ul.tests{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;font-size
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=9"></script>
-<script src="api.js?v=9"></script>
+<script src="config.js?v=10"></script>
+<script src="api.js?v=10"></script>
 <script>
 const $ = id => document.getElementById(id);
 const PET = s => ['🥚', '🐣', '🐥', '🐤', '🐔', '🦚'][s] || '🥚';
@@ -365,6 +365,7 @@ async function runTests() {
   $('btnIn').onclick = () => LabAPI.signIn().catch(e => fail(e.message));
   $('btnOut').onclick = () => LabAPI.signOut();
   $('btnAdd').onclick = async () => {
+    if (!$('fReason').value.trim()) { $('fMsg').textContent = 'กรุณาใส่เหตุผลก่อนบันทึก'; $('fReason').focus(); return; }
     $('fMsg').textContent = 'กำลังบันทึก...';
     try {
       const nb = await LabAPI.teacherAddPoints($('fStudent').value, parseInt($('fAmount').value, 10), $('fReason').value, $('fKind').value);

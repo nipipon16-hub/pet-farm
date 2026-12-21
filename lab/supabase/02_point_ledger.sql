@@ -53,6 +53,13 @@ begin
   if not public.is_teacher() then
     raise exception 'เฉพาะครูเท่านั้น';
   end if;
+  if p_reason is null or length(trim(p_reason)) = 0 then
+    raise exception 'กรุณาใส่เหตุผล เช่น ช่วยงานกีฬาสี';
+  end if;
+  if length(trim(p_reason)) > 200 then raise exception 'เหตุผลยาวเกิน 200 ตัวอักษร'; end if;
+  if p_amount is null or p_amount = 0 or p_amount not between -100 and 100 then
+    raise exception 'จำนวนแต้มต้องอยู่ระหว่าง -100 ถึง 100 และไม่เป็น 0';
+  end if;
   if p_kind not in ('volunteer','reward','adjust') then
     raise exception 'ประเภทแต้มไม่ถูกต้อง';   -- 'spend' ใช้ได้เฉพาะระบบร้านค้า
   end if;
