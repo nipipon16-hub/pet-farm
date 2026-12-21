@@ -74,6 +74,9 @@ begin
 end;
 $$;
 
+-- เป็นฟังก์ชันของ trigger เท่านั้น ไม่ให้เรียกผ่าน API
+revoke all on function public.handle_new_user() from public, anon, authenticated;
+
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users  -- ถ้าโดเมนผิด error จะยกเลิกการสร้างบัญชีทั้งหมด (ไม่มีบัญชีค้าง)
