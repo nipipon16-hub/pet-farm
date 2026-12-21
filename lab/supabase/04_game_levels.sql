@@ -1,7 +1,7 @@
 -- =====================================================================
 -- ขั้นที่ 4: ส่งงานด่านเกมร้านก๋วยเตี๋ยว — รันหลังไฟล์ 03
 -- หลัก: เกมส่ง "คำตอบ/สิ่งที่ทำ" เท่านั้น เซิร์ฟเวอร์ตรวจและคิดคะแนนเอง (นักเรียนส่งตัวเลขคะแนนไม่ได้)
--- ค่าตั้งต่อด่าน: คะแนนเต็ม (.0/.5, รวมทุกด่าน ≤ 70), ส่งได้กี่ครั้ง (ค่าเริ่มต้น = ไม่จำกัด, นับครั้งที่ดีที่สุด), วันเปิด/กำหนดส่ง
+-- ค่าตั้งต่อด่าน: คะแนนเต็ม (.0/.5, ด่าน 1–6 รวม ≤ 35 และด่าน 7–12 รวม ≤ 35), ส่งได้กี่ครั้ง (ค่าเริ่มต้น = ไม่จำกัด, นับครั้งที่ดีที่สุด), วันเปิด/กำหนดส่ง
 -- ส่งตรงเวลาครั้งแรกของด่าน → +1 แต้มจิตอาสา (ด่านละครั้งเดียว) ส่งช้ายังได้คะแนนแต่ไม่ได้แต้ม
 -- =====================================================================
 
@@ -25,13 +25,16 @@ grant select on public.game_levels to authenticated;
 drop policy if exists game_levels_read on public.game_levels;
 create policy game_levels_read on public.game_levels for select to authenticated using (true);
 
--- คะแนนเต็มรวมทุกด่านต้องไม่เกิน 70
+-- คะแนนเต็มแบ่ง 2 ครึ่ง: ด่าน 1–6 รวมไม่เกิน 35 และด่าน 7–12 รวมไม่เกิน 35
 create or replace function public.check_levels_total()
 returns trigger language plpgsql set search_path = '' as $$
+declare v1 numeric; v2 numeric;
 begin
-  if (select coalesce(sum(max_score), 0) from public.game_levels) > 70 then
-    raise exception 'คะแนนเต็มรวมทุกด่านเกิน 70';
-  end if;
+  select coalesce(sum(max_score) filter (where level_no <= 6), 0),
+         coalesce(sum(max_score) filter (where level_no >= 7), 0)
+    into v1, v2 from public.game_levels;
+  if v1 > 35 then raise exception 'คะแนนเต็มด่าน 1–6 รวมกันเกิน 35 (ตอนนี้ %)', v1; end if;
+  if v2 > 35 then raise exception 'คะแนนเต็มด่าน 7–12 รวมกันเกิน 35 (ตอนนี้ %)', v2; end if;
   return null;
 end; $$;
 drop trigger if exists game_levels_total on public.game_levels;
