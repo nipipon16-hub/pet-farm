@@ -169,6 +169,20 @@
       return data;
     },
 
+    async getLevels() {
+      const { data, error } = await sb.from('game_levels').select('*').order('level_no');
+      if (error) throw error;
+      return data;
+    },
+
+    // ครูตั้งค่าด่าน (ไม่แตะเฉลย: ส่ง p_answer_key = null)
+    async teacherUpsertLevel(l) {
+      const { error } = await sb.rpc('teacher_upsert_level', {
+        p_level: l.level_no, p_title: l.title, p_max_score: l.max_score, p_max_attempts: l.max_attempts,
+        p_opens_at: l.opens_at, p_due_at: l.due_at, p_answer_key: null });
+      if (error) throw error;
+    },
+
     async teacherGrantAttempt(studentId, levelNo, extra = 1) {
       const { data, error } = await sb.rpc('teacher_grant_attempt', { p_student: studentId, p_level: levelNo, p_extra: extra });
       if (error) throw error;

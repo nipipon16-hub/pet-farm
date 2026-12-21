@@ -139,6 +139,9 @@ ul.tests{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;font-size
     <p id="eMsg"></p>
     <div class="row"><span>เกณฑ์ขั้น (คะแนนรวมขั้นต่ำ):</span><span id="tThresh" class="row"></span><button class="ghost" id="btnThresh">บันทึกเกณฑ์</button></div>
     <p id="thMsg"></p>
+    <h2 style="margin-top:18px">ตั้งค่าด่าน (คะแนนเต็มรวมทุกด่านต้องไม่เกิน 70 · ลงท้าย .0/.5)</h2>
+    <div style="overflow-x:auto"><table><thead><tr><th>ด่าน</th><th>ชื่อ</th><th>คะแนนเต็ม</th><th>ส่งได้ (ว่าง = ไม่จำกัด)</th><th>เปิด</th><th>กำหนดส่ง</th><th></th></tr></thead><tbody id="tLevels"></tbody></table></div>
+    <p id="lvMsg"></p>
     <h2 style="margin-top:18px">ผลเกมร้านก๋วยเตี๋ยว (คะแนนดีที่สุด / จำนวนครั้งที่ส่ง)</h2>
     <div style="overflow-x:auto"><table id="tGame"></table></div>
     <div class="row" style="margin-top:8px">
@@ -159,8 +162,8 @@ ul.tests{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;font-size
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=11"></script>
-<script src="api.js?v=11"></script>
+<script src="config.js?v=12"></script>
+<script src="api.js?v=12"></script>
 <script>
 const $ = id => document.getElementById(id);
 const PET = s => ['🥚', '🐣', '🐥', '🐤', '🐔', '🦚'][s] || '🥚';
@@ -269,6 +272,17 @@ async function render(session) {
       $('tScores').innerHTML = sc.map(r => `<tr><td>${esc(r.display_name)}</td><td>${r.game}</td>` +
         `<td><input type="number" min="0" max="30" step="0.5" value="${r.exam}" data-exam="${r.student_id}" style="width:80px"></td>` +
         `<td><b>${r.total}</b></td><td>${PET(r.pet_stage)} ${r.pet_stage}</td></tr>`).join('') || '<tr><td colspan="5">ยังไม่มีนักเรียน</td></tr>';
+      const lvs = await LabAPI.getLevels();
+      const dt = v => v ? new Date(new Date(v).getTime() + 7 * 3600e3).toISOString().slice(0, 16) : '';   // แสดงเป็นเวลาไทย
+      const total = lvs.reduce((a, l) => a + +l.max_score, 0);
+      $('tLevels').innerHTML = lvs.map(l => `<tr data-lv="${l.level_no}"><td>${l.level_no}</td>` +
+        `<td><input data-f="title" value="${esc(l.title)}" style="width:200px"></td>` +
+        `<td><input data-f="max_score" type="number" step="0.5" min="0.5" value="${l.max_score}" style="width:70px"></td>` +
+        `<td><input data-f="max_attempts" type="number" min="1" max="20" value="${l.max_attempts ?? ''}" style="width:70px"></td>` +
+        `<td><input data-f="opens_at" type="datetime-local" value="${dt(l.opens_at)}"></td>` +
+        `<td><input data-f="due_at" type="datetime-local" value="${dt(l.due_at)}"></td>` +
+        `<td><button class="ghost" data-savelv="${l.level_no}">บันทึก</button></td></tr>`).join('') +
+        `<tr><td colspan="7"><small>รวมคะแนนเต็มตอนนี้ ${total} / 70</small></td></tr>`;
       const th = await LabAPI.getThresholds();
       $('tThresh').innerHTML = th.map(t => `<label>${PET(t.stage)} <input type="number" step="0.5" min="0" max="100" value="${t.min_score}" data-th="${t.stage}" style="width:70px"></label>`).join('');
       const att = await LabAPI.teacherGetAttempts();
@@ -455,6 +469,18 @@ async function runTests() {
       for (const x of order) await LabAPI.teacherSetThreshold(+x.dataset.th, parseFloat(x.value));
       $('thMsg').textContent = 'บันทึกเกณฑ์แล้ว (มีผลกับคะแนนครั้งถัดไป สัตว์ที่โตแล้วไม่ถอย)';
     } catch (e) { $('thMsg').textContent = 'ไม่สำเร็จ: ' + e.message; }
+  };
+  $('tLevels').onclick = async ev => {
+    const b = ev.target.closest('[data-savelv]'); if (!b) return;
+    const row = b.closest('tr'), f = k => row.querySelector(`[data-f="${k}"]`).value;
+    const ts = v => v ? v + ':00+07:00' : null;   // ค่าที่กรอกเป็นเวลาไทย
+    try {
+      await LabAPI.teacherUpsertLevel({ level_no: +b.dataset.savelv, title: f('title').trim(),
+        max_score: parseFloat(f('max_score')), max_attempts: f('max_attempts') ? parseInt(f('max_attempts'), 10) : null,
+        opens_at: ts(f('opens_at')), due_at: ts(f('due_at')) });
+      $('lvMsg').textContent = 'บันทึกด่าน ' + b.dataset.savelv + ' แล้ว';
+      render(await LabAPI.getSession());
+    } catch (e) { $('lvMsg').textContent = 'ไม่สำเร็จ: ' + e.message; }
   };
   $('btnPrice').onclick = async () => {
     try {
