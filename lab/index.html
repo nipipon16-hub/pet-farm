@@ -159,8 +159,8 @@ ul.tests{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;font-size
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=10"></script>
-<script src="api.js?v=10"></script>
+<script src="config.js?v=11"></script>
+<script src="api.js?v=11"></script>
 <script>
 const $ = id => document.getElementById(id);
 const PET = s => ['🥚', '🐣', '🐥', '🐤', '🐔', '🦚'][s] || '🥚';
@@ -181,7 +181,7 @@ function fail(msg) { $('err').textContent = msg; show('err'); }
 })();
 
 async function render(session) {
-  show('login', !session); show('me', !!session); show('tests', !!session); show('teacher', false); show('points', false); show('shop', false); show('game', false); show('show', false); show('duelCard', false); show('growth', false);
+  show('login', !session); show('me', !!session); show('tests', false); show('teacher', false); show('points', false); show('shop', false); show('game', false); show('show', false); show('duelCard', false); show('growth', false);
   if (!session) return;
   try {
     const p = await LabAPI.getMyProfile();
@@ -225,6 +225,7 @@ async function render(session) {
     show('duelCard');
     const potion = (await LabAPI.getShopItems()).find(i => i.code === 'hatch_potion');
     if (p.role === 'student') {
+      show('tests');
       const cs = await LabAPI.getMyCourseScore();
       $('gTotal').textContent = cs.total; $('gGame').textContent = cs.game + ' / 70'; $('gExam').textContent = cs.exam + ' / 30';
       $('gBar').style.width = Math.min(100, cs.total) + '%';
@@ -289,6 +290,10 @@ async function runTests() {
   const sb = window.supabase.createClient(LAB_CONFIG.SUPABASE_URL, LAB_CONFIG.SUPABASE_ANON_KEY);
   const { data: { user } } = await sb.auth.getUser();
   const out = $('testOut'); out.innerHTML = '';
+  // บัญชีครูมีสิทธิ์จริงหลายอย่าง ถ้าให้ครูกด การ "ลองโกง" จะกลายเป็นการแก้ข้อมูลจริง → ทดสอบเฉพาะบัญชีนักเรียน
+  if ((await LabAPI.getMyProfile()).role !== 'student') {
+    out.innerHTML = '<li>ปุ่มนี้ใช้ทดสอบด้วยบัญชีนักเรียนเท่านั้น</li>'; return;
+  }
   const add = (name, blocked, note) => out.insertAdjacentHTML('beforeend',
     `<li>${blocked ? '<span class="pass">กันได้ ✓</span>' : '<span class="fail">มีรู ✗</span>'} ${esc(name)} <small style="color:var(--muted)">${esc(note || '')}</small></li>`);
 
