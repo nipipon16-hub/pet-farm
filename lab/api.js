@@ -78,9 +78,34 @@
     async teacherSetItem(code, price, active = true) {
       const { error } = await sb.rpc('teacher_set_item', { p_code: code, p_price: price, p_active: active });
       if (error) throw error;
-    }
+    },
 
-    // ขั้นถัดไป: submitLevel(levelNo, answers) ...
+    // ===== เกมร้านก๋วยเตี๋ยว: เกมเรียกแค่ 3 ฟังก์ชันนี้ =====
+    async getMyLevels() {
+      const { data, error } = await sb.rpc('my_level_summary');
+      if (error) throw error;
+      return data;
+    },
+
+    // ส่ง "คำตอบ/สิ่งที่นักเรียนทำ" เท่านั้น ห้ามส่งคะแนน — เซิร์ฟเวอร์ตรวจเอง
+    async submitLevel(levelNo, answers) {
+      const { data, error } = await sb.rpc('submit_level', { p_level: levelNo, p_answers: answers });
+      if (error) throw error;
+      return data; // { score, best, max_score, attempt_no, attempts_left, on_time, volunteer_awarded }
+    },
+
+    async teacherGetAttempts() {
+      const { data, error } = await sb.from('level_attempts')
+        .select('student_id, level_no, attempt_no, score, on_time, submitted_at').order('submitted_at');
+      if (error) throw error;
+      return data;
+    },
+
+    async teacherGrantAttempt(studentId, levelNo, extra = 1) {
+      const { data, error } = await sb.rpc('teacher_grant_attempt', { p_student: studentId, p_level: levelNo, p_extra: extra });
+      if (error) throw error;
+      return data;
+    }
   };
 
   window.LabAPI = SupabaseAPI;
