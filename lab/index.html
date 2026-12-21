@@ -89,7 +89,7 @@ ul.tests{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;font-size
 
   <section class="card" id="game" hidden>
     <h2>เกมร้านก๋วยเตี๋ยว — ผลของฉัน</h2>
-    <table><thead><tr><th>ด่าน</th><th>คะแนนดีที่สุด</th><th>ส่งไปแล้ว</th><th>กำหนดส่ง</th></tr></thead><tbody id="lvList"></tbody></table>
+    <table><thead><tr><th>ด่าน (กดเพื่อเล่น)</th><th>คะแนน</th><th>เล่น/ส่ง</th><th>กำหนดส่ง</th></tr></thead><tbody id="lvList"></tbody></table>
     <h2 style="margin-top:16px">ด่าน 1 (ตัวอย่างทดสอบระบบส่งงาน)</h2>
     <p>ตอบ 4 ข้อ แล้วกดส่ง เซิร์ฟเวอร์จะตรวจและคิดคะแนนเอง</p>
     <div class="row" id="demoQs"></div>
@@ -139,6 +139,9 @@ ul.tests{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;font-size
     <p id="eMsg"></p>
     <div class="row"><span>เกณฑ์ขั้น (คะแนนรวมขั้นต่ำ):</span><span id="tThresh" class="row"></span><button class="ghost" id="btnThresh">บันทึกเกณฑ์</button></div>
     <p id="thMsg"></p>
+    <h2 style="margin-top:18px">ตรวจงานเขียนจากเกม</h2>
+    <div style="overflow-x:auto"><table><thead><tr><th>นักเรียน</th><th>ด่าน/งาน</th><th>คำตอบ</th><th>คะแนน</th></tr></thead><tbody id="tParts"></tbody></table></div>
+    <p id="pMsg"></p>
     <h2 style="margin-top:18px">ตั้งค่าด่าน (ด่าน 1–6 รวม 35 · ด่าน 7–12 รวม 35 · ลงท้าย .0/.5)</h2>
     <div style="overflow-x:auto"><table><thead><tr><th>ด่าน</th><th>ชื่อ</th><th>คะแนนเต็ม</th><th>ส่งได้ (ว่าง = ไม่จำกัด)</th><th>เปิด</th><th>กำหนดส่ง</th><th></th></tr></thead><tbody id="tLevels"></tbody></table></div>
     <p id="lvMsg"></p>
@@ -162,8 +165,8 @@ ul.tests{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;font-size
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=13"></script>
-<script src="api.js?v=13"></script>
+<script src="config.js?v=14"></script>
+<script src="api.js?v=14"></script>
 <script>
 const $ = id => document.getElementById(id);
 const PET = s => ['🥚', '🐣', '🐥', '🐤', '🐔', '🦚'][s] || '🥚';
@@ -243,10 +246,10 @@ async function render(session) {
         `<td style="text-align:right;color:${l.amount > 0 ? 'var(--ok)' : 'var(--bad)'}">${l.amount > 0 ? '+' : ''}${l.amount}</td></tr>`).join('');
       show('noLedger', !led.length); show('points');
       const lv = await LabAPI.getMyLevels();
-      $('lvList').innerHTML = lv.map(l => `<tr><td>${l.level_no}. ${esc(l.title)}</td>` +
+      $('lvList').innerHTML = lv.map(l => `<tr><td>${l.grader === 'missions' ? `<a href="game/l${l.level_no}.html?v=1">▶ ${esc(l.title)}</a>` : l.level_no + '. ' + esc(l.title)}</td>` +
         `<td>${l.best == null ? '-' : l.best + ' / ' + l.max_score}</td><td>${l.used} ครั้ง${l.allowed == null ? '' : ' / ' + l.allowed}</td>` +
         `<td>${l.due_at ? new Date(l.due_at).toLocaleString('th-TH') : 'ไม่กำหนด'}</td></tr>`).join('');
-      const l1 = lv.find(l => l.level_no === 1);
+      const l1 = lv.find(l => l.level_no === 1 && l.grader === 'answer_key');
       const full = l1 && l1.allowed != null && l1.used >= l1.allowed;
       $('btnSubmit').disabled = !l1 || full;
       $('btnSubmit').textContent = !l1 ? 'ไม่มีด่าน 1' : full ? 'ใช้สิทธิ์ส่งครบแล้ว'
@@ -272,6 +275,13 @@ async function render(session) {
       $('tScores').innerHTML = sc.map(r => `<tr><td>${esc(r.display_name)}</td><td>${r.game}</td>` +
         `<td><input type="number" min="0" max="30" step="0.5" value="${r.exam}" data-exam="${r.student_id}" style="width:80px"></td>` +
         `<td><b>${r.total}</b></td><td>${PET(r.pet_stage)} ${r.pet_stage}</td></tr>`).join('') || '<tr><td colspan="5">ยังไม่มีนักเรียน</td></tr>';
+      const subs = await LabAPI.teacherPartSubs();
+      $('tParts').innerHTML = !subs.length ? '<tr><td colspan="4">ยังไม่มีงานส่ง</td></tr>' : subs.map(s =>
+        `<tr><td>${esc(s.display_name)}<br><small>${new Date(s.submitted_at).toLocaleString('th-TH')}</small></td>` +
+        `<td>ด่าน ${s.level_no}<br><small>${esc(s.part_title)}</small></td>` +
+        `<td style="max-width:360px;white-space:pre-wrap">${esc(s.text)}</td>` +
+        `<td><input type="number" min="0" max="${s.part_max}" step="0.5" value="${s.score ?? ''}" data-grade="${s.id}" style="width:70px"> / ${s.part_max}` +
+        `${s.score == null ? '<br><small style="color:var(--bad)">ยังไม่ตรวจ</small>' : ''}</td></tr>`).join('');
       const lvs = await LabAPI.getLevels();
       const dt = v => v ? new Date(new Date(v).getTime() + 7 * 3600e3).toISOString().slice(0, 16) : '';   // แสดงเป็นเวลาไทย
       const h1 = lvs.filter(l => l.level_no <= 6).reduce((a, l) => a + +l.max_score, 0);
@@ -470,6 +480,11 @@ async function runTests() {
       for (const x of order) await LabAPI.teacherSetThreshold(+x.dataset.th, parseFloat(x.value));
       $('thMsg').textContent = 'บันทึกเกณฑ์แล้ว (มีผลกับคะแนนครั้งถัดไป สัตว์ที่โตแล้วไม่ถอย)';
     } catch (e) { $('thMsg').textContent = 'ไม่สำเร็จ: ' + e.message; }
+  };
+  $('tParts').onchange = async ev => {   // ใส่คะแนนแล้วบันทึกทันที
+    const inp = ev.target.closest('[data-grade]'); if (!inp) return;
+    try { await LabAPI.teacherGradePart(+inp.dataset.grade, parseFloat(inp.value)); $('pMsg').textContent = 'บันทึกคะแนนแล้ว'; render(await LabAPI.getSession()); }
+    catch (e) { $('pMsg').textContent = 'ไม่สำเร็จ: ' + e.message; }
   };
   $('tLevels').onclick = async ev => {
     const b = ev.target.closest('[data-savelv]'); if (!b) return;

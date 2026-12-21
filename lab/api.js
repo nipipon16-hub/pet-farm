@@ -183,6 +183,18 @@
       if (error) throw error;
     },
 
+    // ===== งานเขียนที่ครูตรวจ (ด่านแบบภารกิจ) =====
+    async teacherPartSubs(levelNo) {
+      const { data, error } = await sb.rpc('teacher_part_subs', levelNo ? { p_level: levelNo } : {});
+      if (error) throw error;
+      return data;
+    },
+
+    async teacherGradePart(subId, score) {
+      const { error } = await sb.rpc('teacher_grade_part', { p_sub: subId, p_score: score });
+      if (error) throw error;
+    },
+
     async teacherGrantAttempt(studentId, levelNo, extra = 1) {
       const { data, error } = await sb.rpc('teacher_grant_attempt', { p_student: studentId, p_level: levelNo, p_extra: extra });
       if (error) throw error;
