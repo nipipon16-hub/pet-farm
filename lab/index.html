@@ -19,6 +19,7 @@ main{max-width:720px;margin:24px auto;padding:0 16px;display:grid;gap:16px}
 .card h2{font-size:17px;margin:0 0 10px}
 p{margin:6px 0;color:var(--muted);line-height:1.6}
 button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px 16px;cursor:pointer;background:var(--primary);color:#fff}
+input,select{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px 10px}
 button.ghost{background:#EEF2FF;color:var(--primary)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .egg{font-size:56px;line-height:1}
@@ -62,6 +63,12 @@ ul.tests{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;font-size
     </div>
   </section>
 
+  <section class="card" id="points" hidden>
+    <h2>แต้มของฉัน: <span id="bal">0</span> แต้ม</h2>
+    <table><thead><tr><th>วันที่</th><th>รายการ</th><th style="text-align:right">แต้ม</th></tr></thead><tbody id="ledger"></tbody></table>
+    <p id="noLedger">ยังไม่มีรายการ</p>
+  </section>
+
   <section class="card" id="tests" hidden>
     <h2>ทดสอบความปลอดภัย (ลองโกงระบบด้วยตัวเอง)</h2>
     <p>ปุ่มนี้จะพยายามทำสิ่งที่นักเรียนไม่ควรทำได้ ทุกข้อควรขึ้น <span class="pass">กันได้ ✓</span></p>
@@ -71,13 +78,22 @@ ul.tests{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;font-size
 
   <section class="card" id="teacher" hidden>
     <h2>รายชื่อทั้งหมด (เห็นเฉพาะครู)</h2>
-    <table><thead><tr><th>อีเมล</th><th>ชื่อ</th><th>บทบาท</th><th>ไข่</th><th>ขั้น</th></tr></thead><tbody id="list"></tbody></table>
+    <table><thead><tr><th>อีเมล</th><th>ชื่อ</th><th>บทบาท</th><th>ไข่</th><th>ขั้น</th><th>แต้ม</th></tr></thead><tbody id="list"></tbody></table>
+    <h2 style="margin-top:18px">เพิ่ม/หักแต้มนักเรียน</h2>
+    <div class="row">
+      <select id="fStudent"></select>
+      <input id="fAmount" type="number" value="1" min="-100" max="100" style="width:80px">
+      <select id="fKind"><option value="volunteer">จิตอาสา</option><option value="reward">รางวัล</option><option value="adjust">ปรับแก้</option></select>
+      <input id="fReason" placeholder="เหตุผล เช่น ช่วยงานกีฬาสี" style="flex:1;min-width:180px">
+      <button id="btnAdd">บันทึก</button>
+    </div>
+    <p id="fMsg"></p>
   </section>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=2"></script>
-<script src="api.js?v=2"></script>
+<script src="config.js?v=3"></script>
+<script src="api.js?v=3"></script>
 <script>
 const $ = id => document.getElementById(id);
 const show = (id, on = true) => { $(id).hidden = !on; };
@@ -97,7 +113,7 @@ function fail(msg) { $('err').textContent = msg; show('err'); }
 })();
 
 async function render(session) {
-  show('login', !session); show('me', !!session); show('tests', !!session); show('teacher', false);
+  show('login', !session); show('me', !!session); show('tests', !!session); show('teacher', false); show('points', false);
   if (!session) return;
   try {
     const p = await LabAPI.getMyProfile();
@@ -107,10 +123,22 @@ async function render(session) {
       `<dt>บทบาท</dt><dd>${p.role === 'teacher' ? 'ครู' : 'นักเรียน'}</dd>` +
       `<dt>ไข่สายพันธุ์</dt><dd>หมายเลข ${p.egg_species} / 10</dd>` +
       `<dt>ขั้นการเติบโต</dt><dd>${p.pet_stage === 0 ? 'ยังเป็นไข่' : 'ขั้น ' + p.pet_stage}</dd>`;
+    if (p.role === 'student') {
+      $('bal').textContent = await LabAPI.getPointBalance();
+      const led = await LabAPI.getMyLedger();
+      const KIND = { volunteer: 'จิตอาสา', reward: 'รางวัล', spend: 'ใช้แต้ม', adjust: 'ปรับแก้' };
+      $('ledger').innerHTML = led.map(l =>
+        `<tr><td>${new Date(l.created_at).toLocaleDateString('th-TH')}</td><td>${KIND[l.kind] || l.kind}: ${esc(l.reason)}</td>` +
+        `<td style="text-align:right;color:${l.amount > 0 ? 'var(--ok)' : 'var(--bad)'}">${l.amount > 0 ? '+' : ''}${l.amount}</td></tr>`).join('');
+      show('noLedger', !led.length); show('points');
+    }
     if (p.role === 'teacher') {
       const rows = await LabAPI.listProfiles();
-      $('list').innerHTML = rows.map(r =>
-        `<tr><td>${esc(r.email)}</td><td>${esc(r.full_name)}</td><td>${r.role}</td><td>${r.egg_species}</td><td>${r.pet_stage}</td></tr>`).join('');
+      const bals = await Promise.all(rows.map(r => r.role === 'student' ? LabAPI.getPointBalance(r.id) : null));
+      $('list').innerHTML = rows.map((r, i) =>
+        `<tr><td>${esc(r.email)}</td><td>${esc(r.full_name)}</td><td>${r.role === 'teacher' ? 'ครู' : 'นักเรียน'}</td><td>${r.egg_species}</td><td>${r.pet_stage}</td><td>${bals[i] ?? '-'}</td></tr>`).join('');
+      $('fStudent').innerHTML = rows.filter(r => r.role === 'student')
+        .map(r => `<option value="${r.id}">${esc(r.full_name || r.email)}</option>`).join('') || '<option value="">(ยังไม่มีนักเรียนล็อกอิน)</option>';
       show('teacher');
     }
   } catch (e) { fail('โหลดข้อมูลไม่ได้: ' + e.message); }
@@ -143,6 +171,15 @@ async function runTests() {
   const me = await LabAPI.getMyProfile();
   add('อ่านข้อมูลของเพื่อนทุกคน', me.role === 'teacher' || (r.data || []).length <= 1,
       me.role === 'teacher' ? 'ข้าม: บัญชีนี้เป็นครู ทดสอบด้วยบัญชีนักเรียนอีกครั้ง' : `เห็น ${(r.data || []).length} แถว`);
+  // 7) เพิ่มแต้มให้ตัวเองผ่านฟังก์ชันของครู
+  r = await sb.rpc('teacher_add_points', { p_student: user.id, p_amount: 50, p_reason: 'โกง' });
+  add('เรียกฟังก์ชันครูเพื่อเพิ่มแต้มให้ตัวเอง', !!r.error || me.role === 'teacher', r.error?.message);
+  // 8) เขียนรายการแต้มลงสมุดตรงๆ
+  r = await sb.from('point_ledger').insert({ student_id: user.id, amount: 50, kind: 'volunteer', reason: 'โกง', created_by: user.id }).select();
+  add('เขียนแต้มลงสมุดบัญชีเอง', !!r.error, r.error?.message);
+  // 9) แก้รายการแต้มเก่าให้มากขึ้น
+  r = await sb.from('point_ledger').update({ amount: 100 }).eq('student_id', user.id).select();
+  add('แก้ตัวเลขแต้มในรายการเก่า', !!r.error || !r.data?.length, r.error?.message);
   render((await sb.auth.getSession()).data.session);
 }
 
@@ -150,6 +187,14 @@ async function runTests() {
   if (!LabAPI.isConfigured()) { show('nocfg'); return; }
   $('btnIn').onclick = () => LabAPI.signIn().catch(e => fail(e.message));
   $('btnOut').onclick = () => LabAPI.signOut();
+  $('btnAdd').onclick = async () => {
+    $('fMsg').textContent = 'กำลังบันทึก...';
+    try {
+      const nb = await LabAPI.teacherAddPoints($('fStudent').value, parseInt($('fAmount').value, 10), $('fReason').value, $('fKind').value);
+      $('fMsg').textContent = 'บันทึกแล้ว ยอดใหม่ ' + nb + ' แต้ม'; $('fReason').value = '';
+      render(await LabAPI.getSession());
+    } catch (e) { $('fMsg').textContent = 'ไม่สำเร็จ: ' + e.message; }
+  };
   $('btnTest').onclick = () => runTests().catch(e => fail(e.message));
   LabAPI.onAuthChange(render);
   render(await LabAPI.getSession());

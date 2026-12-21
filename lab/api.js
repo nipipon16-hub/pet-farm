@@ -41,9 +41,29 @@
       const { data, error } = await sb.from('profiles').select('*').order('email');
       if (error) throw error;
       return data;
+    },
+
+    async getPointBalance(studentId) {
+      const { data, error } = await sb.rpc('point_balance', studentId ? { p_student: studentId } : {});
+      if (error) throw error;
+      return data;
+    },
+
+    async getMyLedger() {
+      const { data, error } = await sb.from('point_ledger')
+        .select('amount, kind, reason, created_at').order('created_at', { ascending: false }).limit(20);
+      if (error) throw error;
+      return data;
+    },
+
+    async teacherAddPoints(studentId, amount, reason, kind = 'volunteer') {
+      const { data, error } = await sb.rpc('teacher_add_points',
+        { p_student: studentId, p_amount: amount, p_reason: reason, p_kind: kind });
+      if (error) throw error;
+      return data; // ยอดใหม่
     }
 
-    // ขั้นถัดไป: getMyPoints(), buyPotion(), submitLevel(levelNo, answers) ...
+    // ขั้นถัดไป: buyPotion(), submitLevel(levelNo, answers) ...
   };
 
   window.LabAPI = SupabaseAPI;
