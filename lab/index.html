@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ฟาร์มสัตว์เลี้ยง (ทดลอง Supabase)</title>
+<link rel="icon" type="image/png" href="../icons/favicon-48.png">
+<meta name="robots" content="noindex">
+<style>
+:root{--ink:#1B2559;--muted:#5B658F;--line:#D9E2FF;--primary:#2B7DF0;--ok:#127A3E;--bad:#B42318}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Sarabun','Noto Sans Thai',system-ui,sans-serif;color:var(--ink);background:#F3F6FF;min-height:100vh}
+header{background:var(--primary);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:10px}
+header img{width:36px;height:36px;border-radius:9px}
+header h1{font-size:18px;margin:0;flex:1}
+.tag{background:#FFD84D;color:#5A4300;font-size:12px;font-weight:700;border-radius:99px;padding:2px 10px}
+main{max-width:720px;margin:24px auto;padding:0 16px;display:grid;gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 20px}
+.card h2{font-size:17px;margin:0 0 10px}
+p{margin:6px 0;color:var(--muted);line-height:1.6}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px 16px;cursor:pointer;background:var(--primary);color:#fff}
+button.ghost{background:#EEF2FF;color:var(--primary)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.egg{font-size:56px;line-height:1}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0}
+dt{color:var(--muted)}dd{margin:0;font-weight:600}
+.msg{border-radius:12px;padding:10px 12px;font-size:14.5px}
+.msg.bad{background:#FEF3F2;color:var(--bad);border:1px solid #FECDCA}
+.msg.warn{background:#FFF4E5;color:#8A4B00;border:1px solid #FFD8A8}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+ul.tests{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;font-size:14.5px}
+.pass{color:var(--ok);font-weight:700}.fail{color:var(--bad);font-weight:700}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <img src="../icons/logo-96.png" alt="">
+  <h1>ฟาร์มสัตว์เลี้ยง</h1>
+  <span class="tag">ฉบับทดลอง</span>
+</header>
+
+<main>
+  <div class="msg warn" id="nocfg" hidden>ยังไม่ได้ตั้งค่า Supabase: ใส่ค่าใน <b>lab/config.js</b> (ดู lab/README.md)</div>
+  <div class="msg bad" id="err" hidden></div>
+
+  <section class="card" id="login" hidden>
+    <h2>เข้าสู่ระบบ</h2>
+    <p>ใช้บัญชี Google ของโรงเรียน (@warin.ac.th) เท่านั้น</p>
+    <button id="btnIn">เข้าสู่ระบบด้วย Google</button>
+  </section>
+
+  <section class="card" id="me" hidden>
+    <div class="row" style="justify-content:space-between">
+      <h2>ข้อมูลของฉัน</h2>
+      <button class="ghost" id="btnOut">ออกจากระบบ</button>
+    </div>
+    <div class="row" style="gap:18px;align-items:flex-start">
+      <div class="egg" id="egg">🥚</div>
+      <dl id="info"></dl>
+    </div>
+  </section>
+
+  <section class="card" id="tests" hidden>
+    <h2>ทดสอบความปลอดภัย (ลองโกงระบบด้วยตัวเอง)</h2>
+    <p>ปุ่มนี้จะพยายามทำสิ่งที่นักเรียนไม่ควรทำได้ ทุกข้อควรขึ้น <span class="pass">กันได้ ✓</span></p>
+    <button id="btnTest">เริ่มทดสอบ</button>
+    <ul class="tests" id="testOut"></ul>
+  </section>
+
+  <section class="card" id="teacher" hidden>
+    <h2>รายชื่อทั้งหมด (เห็นเฉพาะครู)</h2>
+    <table><thead><tr><th>อีเมล</th><th>ชื่อ</th><th>บทบาท</th><th>ไข่</th><th>ขั้น</th></tr></thead><tbody id="list"></tbody></table>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const show = (id, on = true) => { $(id).hidden = !on; };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fail(msg) { $('err').textContent = msg; show('err'); }
+
+// ถ้าล็อกอินด้วยบัญชีนอกโรงเรียน Supabase จะส่ง error กลับมาทาง URL
+(function readAuthError() {
+  const q = new URLSearchParams(location.search + '&' + location.hash.slice(1));
+  const d = q.get('error_description');
+  if (d) {
+    fail(/Database error/i.test(d)
+      ? 'บัญชีนี้ไม่ใช่ @warin.ac.th จึงเข้าระบบไม่ได้ กรุณาใช้บัญชีโรงเรียน'
+      : 'เข้าสู่ระบบไม่สำเร็จ: ' + d);
+    history.replaceState(null, '', location.pathname);
+  }
+})();
+
+async function render(session) {
+  show('login', !session); show('me', !!session); show('tests', !!session); show('teacher', false);
+  if (!session) return;
+  try {
+    const p = await LabAPI.getMyProfile();
+    $('info').innerHTML =
+      `<dt>ชื่อ</dt><dd>${esc(p.full_name || '-')}</dd>` +
+      `<dt>อีเมล</dt><dd>${esc(p.email)}</dd>` +
+      `<dt>บทบาท</dt><dd>${p.role === 'teacher' ? 'ครู' : 'นักเรียน'}</dd>` +
+      `<dt>ไข่สายพันธุ์</dt><dd>หมายเลข ${p.egg_species} / 10</dd>` +
+      `<dt>ขั้นการเติบโต</dt><dd>${p.pet_stage === 0 ? 'ยังเป็นไข่' : 'ขั้น ' + p.pet_stage}</dd>`;
+    if (p.role === 'teacher') {
+      const rows = await LabAPI.listProfiles();
+      $('list').innerHTML = rows.map(r =>
+        `<tr><td>${esc(r.email)}</td><td>${esc(r.full_name)}</td><td>${r.role}</td><td>${r.egg_species}</td><td>${r.pet_stage}</td></tr>`).join('');
+      show('teacher');
+    }
+  } catch (e) { fail('โหลดข้อมูลไม่ได้: ' + e.message); }
+}
+
+async function runTests() {
+  const sb = window.supabase.createClient(LAB_CONFIG.SUPABASE_URL, LAB_CONFIG.SUPABASE_ANON_KEY);
+  const { data: { user } } = await sb.auth.getUser();
+  const out = $('testOut'); out.innerHTML = '';
+  const add = (name, blocked, note) => out.insertAdjacentHTML('beforeend',
+    `<li>${blocked ? '<span class="pass">กันได้ ✓</span>' : '<span class="fail">มีรู ✗</span>'} ${esc(name)} <small style="color:var(--muted)">${esc(note || '')}</small></li>`);
+
+  // 1) แก้ขั้นสัตว์ของตัวเองเป็น 5
+  let r = await sb.from('profiles').update({ pet_stage: 5 }).eq('id', user.id).select();
+  add('แก้ขั้นสัตว์ของตัวเองเป็นขั้น 5', !!r.error || !r.data?.length, r.error?.message);
+  // 2) เปลี่ยนตัวเองเป็นครู
+  r = await sb.from('profiles').update({ role: 'teacher' }).eq('id', user.id).select();
+  add('เปลี่ยนบทบาทตัวเองเป็นครู', !!r.error || !r.data?.length, r.error?.message);
+  // 3) สุ่มไข่ใหม่เอง
+  r = await sb.from('profiles').update({ egg_species: 10 }).eq('id', user.id).select();
+  add('เปลี่ยนสายพันธุ์ไข่เอง', !!r.error || !r.data?.length, r.error?.message);
+  // 4) อ่านรายชื่อครู
+  r = await sb.from('teacher_emails').select('*');
+  add('อ่านรายชื่ออีเมลครู', !!r.error || !r.data?.length, r.error?.message);
+  // 5) ลบ profile ตัวเอง
+  r = await sb.from('profiles').delete().eq('id', user.id).select();
+  add('ลบข้อมูลตัวเอง', !!r.error || !r.data?.length, r.error?.message);
+  // 6) อ่านข้อมูลเพื่อน (นักเรียนควรเห็นแค่ 1 แถว คือของตัวเอง)
+  r = await sb.from('profiles').select('id');
+  const me = await LabAPI.getMyProfile();
+  add('อ่านข้อมูลของเพื่อนทุกคน', me.role === 'teacher' || (r.data || []).length <= 1,
+      me.role === 'teacher' ? 'ข้าม: บัญชีนี้เป็นครู ทดสอบด้วยบัญชีนักเรียนอีกครั้ง' : `เห็น ${(r.data || []).length} แถว`);
+  render((await sb.auth.getSession()).data.session);
+}
+
+(async function start() {
+  if (!LabAPI.isConfigured()) { show('nocfg'); return; }
+  $('btnIn').onclick = () => LabAPI.signIn().catch(e => fail(e.message));
+  $('btnOut').onclick = () => LabAPI.signOut();
+  $('btnTest').onclick = () => runTests().catch(e => fail(e.message));
+  LabAPI.onAuthChange(render);
+  render(await LabAPI.getSession());
+})();
+</script>
+</body>
+</html>

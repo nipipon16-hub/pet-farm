@@ -1,0 +1,50 @@
+// ตัวกลางระหว่างหน้าเว็บ/เกมร้านก๋วยเตี๋ยว กับระบบหลังบ้าน
+// ทุกหน้าเรียก LabAPI.xxx() เท่านั้น ภายหลังจะใส่ AppsScriptAPI ที่มีชื่อฟังก์ชันเดียวกันได้
+(function () {
+  const cfg = window.LAB_CONFIG || {};
+  const ready = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && window.supabase);
+  const sb = ready ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY) : null;
+
+  const SupabaseAPI = {
+    isConfigured: () => ready,
+
+    async signIn() {
+      const { error } = await sb.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: location.origin + location.pathname,
+          queryParams: { hd: cfg.SCHOOL_DOMAIN, prompt: 'select_account' } // แค่ช่วยกรองหน้าเลือกบัญชี ตัวกั้นจริงอยู่ใน SQL
+        }
+      });
+      if (error) throw error;
+    },
+
+    async signOut() { await sb.auth.signOut(); },
+
+    async getSession() {
+      const { data } = await sb.auth.getSession();
+      return data.session;
+    },
+
+    onAuthChange(cb) { sb.auth.onAuthStateChange((_e, session) => cb(session)); },
+
+    async getMyProfile() {
+      const { data: { user } } = await sb.auth.getUser();
+      if (!user) return null;
+      const { data, error } = await sb.from('profiles').select('*').eq('id', user.id).single();
+      if (error) throw error;
+      return data;
+    },
+
+    // ครูเท่านั้นที่ได้ทุกแถว (RLS ตัดสิน ไม่ใช่หน้าเว็บ)
+    async listProfiles() {
+      const { data, error } = await sb.from('profiles').select('*').order('email');
+      if (error) throw error;
+      return data;
+    }
+
+    // ขั้นถัดไป: getMyPoints(), buyPotion(), submitLevel(levelNo, answers) ...
+  };
+
+  window.LabAPI = SupabaseAPI;
+})();
