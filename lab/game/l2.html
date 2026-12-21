@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<!-- ด่าน 2 อู่รถส่งของไฟฟ้า: ย้ายจาก GameL2 (Apps Script) มาใช้ Supabase · เปลี่ยนตัวเชื่อมเซิร์ฟเวอร์ และส่งตัวเลือกทั้งหมดให้เซิร์ฟเวอร์คิดคะแนน -->
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>อู่รถส่งของไฟฟ้า</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#E9EEF5; --card:#FFFFFF; --ink:#1C2236; --muted:#5C6680; --line:#D5DDE9;
+  --ok:#1E9E64; --bad:#E04256; --coin:#F2A900; --accent:#2F5DA8;
+  color-scheme:light; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10162A;--card:#1A2340;--ink:#EAF0FA;--muted:#A2AECB;--line:#2C3A5E;--accent:#82A8EE;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10162A;--card:#1A2340;--ink:#EAF0FA;--muted:#A2AECB;--line:#2C3A5E;--accent:#82A8EE;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Sarabun","Leelawadee UI",Tahoma,sans-serif;font-size:17px;line-height:1.55;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--card)}
+h1,h2,h3,.f{font-family:"Mitr","Sarabun",sans-serif;font-weight:500;line-height:1.25;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--coin);outline-offset:3px}
+.wrap{max-width:640px;margin:0 auto;padding:0 12px 40px}
+.hud{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+.hud-in{max-width:640px;margin:0 auto;padding:10px 14px;display:flex;align-items:center;gap:10px}
+.hud h1{font-size:1.05rem;flex:1}
+.money{display:flex;align-items:center;gap:6px;font-family:Mitr,sans-serif;font-size:1.1rem;background:var(--bg);border-radius:20px;padding:2px 12px 2px 6px}
+.coin{width:22px;height:22px;flex:none;vertical-align:-5px}
+.steps{display:flex;gap:4px;max-width:640px;margin:0 auto;padding:0 14px 10px}
+.steps span{flex:1;text-align:center;font-family:Mitr,sans-serif;font-size:.76rem;padding:2px 0;border-radius:8px;background:var(--bg);color:var(--muted)}
+.steps span.now{background:var(--ink);color:var(--card)}
+.steps span.past{color:var(--ok)}
+.scene{position:relative;margin-top:14px;border-radius:20px;overflow:hidden;box-shadow:0 6px 0 rgba(0,0,0,.12)}
+.scene svg{display:block;width:100%;height:auto}
+.panel{background:var(--card);border-radius:18px;padding:16px;margin-top:14px;border:1px solid var(--line)}
+.panel h2{font-size:1.15rem;margin-bottom:6px}
+.muted{color:var(--muted)}
+.news{border-left:4px solid var(--coin);padding:4px 12px;margin:8px 0;font-size:.98rem}
+.opts3{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:8px}
+.opt{text-align:left;border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:10px 12px}
+.opt b{display:block;font-family:Mitr,sans-serif;font-weight:500}
+.opt small{display:block;color:var(--muted);font-size:.84rem;line-height:1.4}
+.opt .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.opt.sel{border-color:var(--accent);background:var(--card);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.opt:disabled{opacity:.45;cursor:not-allowed}
+.spec{display:grid;grid-template-columns:repeat(4,auto);gap:2px 14px;font-size:.84rem;margin-top:6px}
+.spec span{color:var(--muted)}
+.counter{display:flex;align-items:center;gap:12px;margin-top:8px}
+.counter button{width:44px;height:44px;border-radius:12px;border:0;background:var(--bg);font-family:Mitr,sans-serif;font-size:1.4rem;box-shadow:0 3px 0 var(--line)}
+.counter b{font-family:Mitr,sans-serif;font-size:1.4rem;min-width:2ch;text-align:center}
+.sheet{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:.95rem;margin-top:8px;padding:10px 12px;background:var(--bg);border-radius:12px}
+.sheet .n{font-family:Mitr,sans-serif;text-align:right}
+.sheet .tot{border-top:1px solid var(--line);padding-top:4px;font-weight:600}
+.warn{color:var(--bad);font-family:Mitr,sans-serif;font-size:.92rem;margin-top:8px}
+.chain{display:flex;align-items:center;gap:4px;overflow-x:auto;padding:10px 0}
+.sk{width:70px;height:78px;flex:none;border:2px dashed var(--line);border-radius:14px;display:grid;place-items:center;align-content:center;text-align:center;font-size:.72rem;line-height:1.2;padding:2px}
+.sk svg{width:30px;height:30px;display:block;margin:0 auto 3px}
+.sk.ok{border-style:solid;border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card))}
+.arr{color:var(--coin);font-family:Mitr,sans-serif;flex:none}
+.pool{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pool button{border:0;border-radius:12px;background:var(--bg);padding:8px 12px;box-shadow:0 3px 0 var(--line);display:flex;align-items:center;gap:6px}
+.pool button svg{width:20px;height:20px}
+.fb{margin-top:10px;min-height:1.4em;font-family:Mitr,sans-serif;font-size:.95rem}
+.formula{font-family:Mitr,sans-serif;background:var(--bg);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:.98rem}
+input[type=number]{font:inherit;font-family:Mitr,sans-serif;font-size:1.3rem;width:140px;padding:8px 10px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+.job{display:flex;gap:12px;align-items:flex-start;border:2px solid var(--line);border-radius:16px;padding:12px;margin-top:10px;background:var(--bg)}
+.job .ji{width:46px;height:46px;flex:none;border-radius:12px;display:grid;place-items:center;color:#fff}
+.job .ji svg{width:26px;height:26px}
+.job b{font-family:Mitr,sans-serif;font-weight:500;display:block}
+.job .meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.88rem;color:var(--muted);margin-top:2px}
+.tog{display:flex;gap:6px;margin-top:8px}
+.tog button{border:2px solid var(--line);background:var(--card);border-radius:10px;padding:4px 14px;font-family:Mitr,sans-serif;font-size:.9rem}
+.tog button.on.y{border-color:var(--ok);background:var(--ok);color:#fff}
+.tog button.on.n{border-color:var(--muted);background:var(--muted);color:#fff}
+.btn{border:0;border-radius:14px;padding:11px 22px;background:var(--ok);color:#fff;font-family:Mitr,sans-serif;font-size:1rem;box-shadow:0 5px 0 #137A4B}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #137A4B}
+.btn:disabled{background:#AAB4C8;box-shadow:0 5px 0 #8691A8;cursor:not-allowed}
+.btn.alt{background:var(--bg);color:var(--ink);box-shadow:0 5px 0 var(--line)}
+.btn.hold{background:#2F5DA8;box-shadow:0 5px 0 #1F3F75;touch-action:none;user-select:none;-webkit-user-select:none;width:100%}
+.btn.hold.on{background:#1E9E64;box-shadow:0 2px 0 #137A4B;transform:translateY(3px)}
+.foot{display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+.foot .left{flex:1;font-family:Mitr,sans-serif}
+.batt{display:flex;align-items:center;gap:8px;margin-top:10px;font-family:Mitr,sans-serif}
+.batt .m{flex:1;height:14px;border-radius:8px;background:var(--line);overflow:hidden}
+.batt .m i{display:block;height:100%;background:var(--ok)}
+.res{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.res:last-child{border-bottom:0}
+.res .mk{width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600}
+.big{font-family:Mitr,sans-serif;font-size:2.4rem;font-weight:600;line-height:1}
+.stars{font-size:2.6rem;letter-spacing:4px;color:var(--coin)}
+.stars .off{color:var(--line)}
+textarea{width:100%;min-height:110px;border:2px solid var(--line);border-radius:12px;padding:10px;font:inherit;background:var(--bg);color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:.92rem;margin-top:8px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600}
+.tw{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<style id="fitcss">/* ===== fit-to-screen layout (laptop / Chromebook) ===== */
+@media (min-width:901px) and (min-height:541px){
+  body.fitg{height:100dvh;overflow:hidden;padding-bottom:0!important}
+  body.fitg::before{display:none}
+  .fitg .hud{position:relative;top:0;display:flex;align-items:center;gap:14px;height:56px;padding:0 170px 0 16px;border-bottom:1px solid var(--line)}
+  body.fitg:has(.gb-home) .hud{padding-left:118px}
+  .fitg .hud-in{flex:none;max-width:none;margin:0;padding:0;gap:10px}
+  .fitg .hud h1{flex:none;font-size:1.02rem}
+  .fitg .steps{flex:1;max-width:620px;margin:0;padding:0}
+  .fitg main.wrap{max-width:none;height:calc(100dvh - 56px);padding:12px 16px;margin:0;overflow:hidden}
+  .fitg .fstage{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:14px;height:100%;max-width:1440px;margin:0 auto;transform-origin:top center}
+  .fitg .fstage.one{grid-template-columns:minmax(0,780px);justify-content:center}
+  .fitg .fcol{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:hidden}
+  .fitg .fcol.scroll{overflow:auto;padding-right:4px}
+  .fitg .fcol>.panel,.fitg .fcol>.scene,.fitg .fcol>.mapbox,.fitg .fcol>.foot{margin-top:0!important;flex:none}
+  .fitg .fcol>.scene,.fitg .fcol>.mapbox{align-self:center;width:100%}
+  .fitg .fcol>.scene svg,.fitg .fcol>.mapbox svg{max-height:calc(100dvh - 96px)}
+  .fitg .fcol>.fhide{display:none!important}
+  .fitg .fcol>.scene.fmini svg{max-height:130px}
+  .fitg .fcol>.scene.fmini{background:transparent;box-shadow:none}
+  .fitg .fcont{border-top-left-radius:18px}
+
+  /* compact spacing in fit mode */
+  .fitg .panel{padding:12px 14px;border-radius:16px}
+  .fitg .fcol{gap:8px}
+  .fitg .panel h2{font-size:1.06rem;margin-bottom:4px}
+  .fitg .panel p{margin:4px 0}
+  .fitg textarea{min-height:64px}
+  .fitg .news{margin:4px 0;padding:3px 10px}
+  .fitg .foot{margin-top:8px}
+  .fitg .res{padding:6px 0}
+  .fitg .opt{padding:8px 10px}
+  .fitg label{margin-top:8px}
+  /* lists of option cards become 2-column grids */
+  .fitg .panel:has(> .opt[data-iv]),.fitg .panel:has(> .opt[data-ip]){display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;align-content:start}
+  .fitg .panel:has(> .opt[data-iv]) > :not(.opt),.fitg .panel:has(> .opt[data-ip]) > :not(.opt){grid-column:1/-1}
+  .fitg .panel > .opt[data-iv],.fitg .panel > .opt[data-ip]{margin-top:0!important;font-size:.88rem}
+  .fitg .opts{gap:6px;margin-top:6px}
+  .fitg .palette{gap:6px;margin-top:6px}
+  .fitg .palette button svg{width:34px;height:44px}
+  .fitg .qcards{gap:6px}
+  .fitg .qcards button{padding:7px 10px}
+  .fitg .chat{max-height:none}
+  .fitg .kjh-btn{top:7px;bottom:auto;right:14px;padding:3px 14px 3px 3px;box-shadow:none}
+  .fitg .kjh-btn .f{width:40px;height:40px}
+  .fitg .kjh-card:not(.on){visibility:hidden}
+  .fitg .gb-home{top:9px;bottom:auto;left:14px;padding:6px 14px}
+}
+</style><!--fitcss-->
+<link id="themefont" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet"><!--themefont-->
+<style id="theme">
+:root,:root[data-theme],:root:not([data-theme="light"]){color-scheme:light}
+body .scene{border-radius:var(--sr,20px)}
+body .btn:disabled{background:#AAB4C8!important;color:#fff!important;box-shadow:none!important;border-color:#AAB4C8!important;transform:none!important;cursor:not-allowed}
+
+:root,:root:not([data-theme="light"]){--bg:#DDE2E8;--card:#F1F3F6;--ink:#1D232C;--muted:#59636F;--line:#B9C1CC;--accent:#E0A100;--ok:#2E8B57;--coin:#E0A100;--sr:6px}
+body{background:#C9CFD7 repeating-linear-gradient(90deg,rgba(255,255,255,.18) 0 2px,transparent 2px 6px)}
+body .hud{background:#23282F;color:#F1F3F6;border-bottom:8px solid transparent;border-image:repeating-linear-gradient(45deg,#F2B300 0 14px,#1D232C 14px 28px) 8}
+body .hud h1{font-family:'Chakra Petch',sans-serif;font-weight:700;letter-spacing:.5px;color:#F2B300}
+body .steps span{background:#39414C;color:#AEB7C2;border-radius:3px;font-family:'Chakra Petch',sans-serif}
+body .steps span.now{background:#F2B300;color:#1D232C}
+body .money{background:#39414C;color:#F2B300;border-radius:4px}
+body .panel{border:1px solid #9AA4B1;border-radius:6px;background:linear-gradient(180deg,#F7F8FA,#E6E9EE);box-shadow:inset 0 1px 0 #fff,0 3px 0 #9AA4B1;position:relative}
+body .panel::before,body .panel::after{content:"";position:absolute;top:7px;width:7px;height:7px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#8A94A3)}
+body .panel::before{left:7px} body .panel::after{right:7px}
+body .panel h2{font-family:'Chakra Petch',sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+body .btn{background:#F2B300;color:#1D232C;border-radius:4px;box-shadow:0 4px 0 #A87C00;font-family:'Chakra Petch',sans-serif;font-weight:700}
+body .btn.alt{background:#39414C;color:#F1F3F6;box-shadow:0 4px 0 #1D232C}
+body .opt{border-radius:4px;background:#fff}
+body .opt.sel{border-color:#F2B300;box-shadow:0 0 0 3px rgba(242,179,0,.35)}
+body .formula,body .sheet{border-radius:4px;background:#1D232C;color:#D7F5DD;font-family:'Chakra Petch',sans-serif}
+body .sheet .n{color:#F2B300}
+</style><!--theme-->
+</head>
+<body>
+<header class="hud">
+  <div class="hud-in"><h1>ด่าน 2 อู่รถส่งของไฟฟ้า</h1>
+    <span class="money"><svg class="coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#F2A900"/><circle cx="12" cy="12" r="8" fill="#FFC93C"/><text x="12" y="16.5" text-anchor="middle" font-size="11" font-family="Mitr" fill="#9A6A00">฿</text></svg><b id="money">0</b></span></div>
+  <div class="steps" id="steps"></div>
+</header>
+<main class="wrap" id="app"></main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../config.js?v=14"></script>
+<script>
+const H5 = x => Math.round((+x||0)*2)/2;
+const BAT = {
+  nimh:{n:'นิกเกิลเมทัลไฮไดรด์',p:40,w:30,e:1.0,c:'#4C8C4A',d:'ชาร์จซ้ำได้ ใช้ในยานยนต์บางประเภท'},
+  li:{n:'ลิเทียมไอออน',p:70,w:15,e:2.0,c:'#2F5DA8',d:'ความหนาแน่นพลังงานสูง นิยมใช้ในรถยนต์ไฟฟ้า'},
+  na:{n:'โซเดียมไอออน',p:45,w:22,e:1.3,c:'#C77700',d:'ใช้โซเดียม วัตถุดิบหาง่าย มีแนวโน้มต้นทุนต่ำ'}
+};
+const MOT = {
+  s:{n:'มอเตอร์เล็ก',p:60,w:20,climb:550,mul:1,d:'ประหยัด แต่ขึ้นเขาได้เมื่อรถรวมของหนักไม่เกิน 550 กก.'},
+  m:{n:'มอเตอร์กลาง',p:100,w:30,climb:9999,mul:1,d:'ขึ้นเขาได้ทุกน้ำหนักที่รถรับได้'},
+  l:{n:'มอเตอร์ใหญ่',p:160,w:45,climb:9999,mul:1.1,d:'แรงมาก แต่กินไฟเพิ่ม 10%'}
+};
+const CHASSIS = {w:300,p:200}, BUDGET = 800, GVW = 700;
+const JOBS = [
+  {id:'A',n:'ส่งก๋วยเตี๋ยวในเมือง 12 จุด',km:40,kg:80,hill:false,pay:150,c:'#E0457B',i:'city'},
+  {id:'B',n:'ส่งชุดอาหารขึ้นรีสอร์ตบนเขา ไปและกลับ',km:60,kg:150,hill:true,pay:250,c:'#139A6A',i:'hill'},
+  {id:'C',n:'ส่งวัตถุดิบให้สาขาอำเภอข้างเคียง ไปและกลับ',km:120,kg:100,hill:false,pay:300,c:'#7A3FC4',i:'road'}
+];
+const STEPS = ['ประกอบ','คำนวณ','รับงาน','ชาร์จ','เซนเซอร์','สรุป'];
+const $ = s => document.querySelector(s);
+let G = {money:BUDGET, bat:null, n:6, mot:null, step:0, pred:null, real:0, p1:0, p2:0, p3:0, jobs:{}, jobRes:[], ch:[], sens:new Set(), earned:0};
+
+const IC = {
+  bat:'<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10v4"/><path d="M9 9l-2 3h4l-2 3"/>',
+  ctl:'<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="12" r="2.5"/><path d="M14 9h3M14 12h3M14 15h3"/>',
+  inv:'<path d="M4 9h7M4 12h7"/><path d="M13 12c1.5-4 3-4 4 0s2.5 4 4 0"/><path d="M11 6l2 6-2 6"/>',
+  mot:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 5v3M12 16v3M5 12h3M16 12h3"/>',
+  fuel:'<rect x="5" y="4" width="10" height="16" rx="1.5"/><path d="M15 9l3 2v6a1.5 1.5 0 0 0 3 0V9l-3-3"/><path d="M8 8h4"/>',
+  eng:'<path d="M4 9h3l2-3h5l1 3h3v8H4z"/><path d="M8 12h6"/><path d="M18 11h2v4h-2"/>',
+  wheel:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 4v5M12 15v5M4 12h5M15 12h5"/>',
+  city:'<path d="M3 20h18M5 20V9h5v11M10 20V5h6v15M16 20v-8h3v8"/>',
+  hill:'<path d="M2 19l7-10 4 5 3-3 6 8z"/>',
+  road:'<path d="M8 3L5 21M16 3l3 18M12 5v3M12 11v3M12 17v2"/>',
+  cpu:'<rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+  cam:'<rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3z"/>',
+  ultra:'<path d="M5 12h2"/><path d="M10 8a5 5 0 0 1 0 8M13 6a8 8 0 0 1 0 12M16 4a11 11 0 0 1 0 16"/>',
+  radar:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/>',
+  plug:'<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/>'
+};
+const si = (k,c='currentColor') => `<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
+const coin = '<svg class="coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#F2A900"/><circle cx="12" cy="12" r="8" fill="#FFC93C"/><text x="12" y="16.5" text-anchor="middle" font-size="11" font-family="Mitr" fill="#9A6A00">฿</text></svg>';
+
+/* ---------- car model ---------- */
+const carW = () => CHASSIS.w + (G.bat?BAT[G.bat].w*G.n:0) + (G.mot?MOT[G.mot].w:0);
+const capE = () => G.bat?+(BAT[G.bat].e*G.n).toFixed(1):0;
+const cost = () => CHASSIS.p + (G.bat?BAT[G.bat].p*G.n:0) + (G.mot?MOT[G.mot].p:0);
+const rate = gross => (0.05 + gross/10000) * (G.mot?MOT[G.mot].mul:1);
+const realRange = () => capE()/rate(carW());
+const need = (j,regen) => { const g=carW()+j.kg; const climb = j.hill? g*0.004 : 0; return j.km*rate(g) + climb*(1-.6*regen); };
+const feasible = j => { const g=carW()+j.kg; if(g>GVW) return {ok:false,why:`รถรวมของหนัก ${g} กก. เกินพิกัด ${GVW} กก.`};
+  if(j.hill && g>MOT[G.mot].climb) return {ok:false,why:`มอเตอร์เล็กขึ้นเขาไม่ไหว รถรวมของหนัก ${g} กก.`};
+  const e=need(j,1); return e<=capE()?{ok:true,why:`ใช้ไฟประมาณ ${e.toFixed(1)} kWh จาก ${capE()} kWh`}:{ok:false,why:`ต้องใช้ไฟประมาณ ${e.toFixed(1)} kWh แต่แบตมีแค่ ${capE()} kWh`}; };
+
+/* ---------- graphics ---------- */
+function van(x=0,y=0,scale=1){
+  const b = G.bat?BAT[G.bat]:null, m = G.mot?MOT[G.mot]:null;
+  const cells = b?Array.from({length:G.n},(_,i)=>`<rect x="${58+i*13.5}" y="96" width="12" height="9" rx="1.5" fill="${b.c}" stroke="#fff" stroke-width=".8"/>`).join(''):'<rect x="58" y="96" width="136" height="9" rx="2" fill="none" stroke="#9AA3B8" stroke-dasharray="4 3"/>';
+  const mr = m?({s:7,m:9,l:11})[G.mot]:0;
+  return `<g transform="translate(${x},${y}) scale(${scale})">
+    <ellipse cx="120" cy="122" rx="100" ry="6" fill="rgba(0,0,0,.18)"/>
+    <path d="M28 104V52q0-12 12-12h104q8 0 13 6l30 32q10 2 14 10v16z" fill="#F7F4EE" stroke="#2B2F3E" stroke-width="2.5"/>
+    <path d="M150 48h6q4 0 7 3l22 25h-35z" fill="#9FD3F2" stroke="#2B2F3E" stroke-width="2"/>
+    <rect x="40" y="52" width="96" height="34" rx="6" fill="#E0457B"/>
+    <text x="88" y="74" text-anchor="middle" font-family="Mitr" font-size="11.5" fill="#fff">ร้านก๋วยเตี๋ยวครูเจ</text>
+    <rect x="196" y="88" width="10" height="6" rx="2" fill="#FFD66B"/>
+    ${cells}
+    <circle cx="66" cy="108" r="15" fill="#2B2F3E"/><circle cx="66" cy="108" r="6" fill="#C5CAD6"/>
+    <circle cx="176" cy="108" r="15" fill="#2B2F3E"/><circle cx="176" cy="108" r="6" fill="#C5CAD6"/>
+    ${m?`<circle cx="66" cy="108" r="${mr}" fill="none" stroke="#F2A900" stroke-width="3"/>`:''}
+  </g>`;
+}
+function garage(){
+  return `<svg viewBox="0 0 400 190" role="img" aria-label="อู่ประกอบรถส่งของ">
+  <rect width="400" height="190" fill="#3A4258"/>
+  ${Array.from({length:9},(_,i)=>`<rect x="0" y="${i*16}" width="400" height="1.5" fill="#465070"/>`).join('')}
+  <rect x="14" y="18" width="70" height="44" rx="3" fill="#2B3146" stroke="#596387"/>
+  ${[0,1,2,3].map(i=>`<path d="M${24+i*15} 26v26" stroke="#C9CFDD" stroke-width="3" stroke-linecap="round"/>`).join('')}
+  <rect x="316" y="18" width="70" height="44" rx="3" fill="#2B3146" stroke="#596387"/>
+  <path d="M326 52l12-22 12 22zM354 30h22v22h-22z" fill="#F2A900" opacity=".85"/>
+  <rect x="0" y="150" width="400" height="40" fill="#C9CFDD"/>
+  <path d="M0 150h400" stroke="#F2A900" stroke-width="4" stroke-dasharray="18 12"/>
+  ${van(80,30,1)}
+  </svg>`;
+}
+function roadSvg(j,pos){
+  const H = j.hill;
+  const yAt = x => H ? (x<200? 130 - (x/200)*80 : 50 + ((x-200)/200)*80) : 130;
+  const ground = H ? 'M0 130 L200 50 L400 130 L400 190 L0 190z' : 'M0 130 L400 130 L400 190 L0 190z';
+  const px = 20 + pos*360, py = yAt(px);
+  const ang = H ? (px<200?-21.8:21.8) : 0;
+  const sky = j.id==='A'?['#9CC7F2','#E2F0FF']:j.id==='B'?['#B9E0C9','#EAF7EF']:['#F5C98A','#FCEBCF'];
+  const deco = j.id==='A'?[30,90,150,250,320].map((x,i)=>`<rect x="${x}" y="${70-i%3*14}" width="40" height="${60+i%3*14}" fill="#fff" opacity=".55"/>`).join(''):
+    j.id==='C'?[60,170,290].map(x=>`<g transform="translate(${x},112)"><rect x="-2" y="0" width="4" height="18" fill="#7A5A3A"/><circle cy="-4" r="12" fill="#5FA35A"/></g>`).join(''):
+    '<path d="M150 60 l15 -25 l15 25z M215 52 l12 -20 l12 20z" fill="#2E7D5B"/>';
+  return `<svg viewBox="0 0 400 190" role="img" aria-label="ถนนส่งของ">
+  <defs><linearGradient id="sk${j.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs>
+  <rect width="400" height="190" fill="url(#sk${j.id})"/>${deco}
+  <path d="${ground}" fill="${H?'#7BAA6E':'#8C94A8'}"/>
+  ${H?'<path d="M0 130 L200 50 L400 130" stroke="#4B4F5C" stroke-width="10" fill="none"/>':'<path d="M0 134h400" stroke="#fff" stroke-width="2" stroke-dasharray="14 10"/>'}
+  ${H?'<text x="300" y="70" font-family="Mitr" font-size="13" fill="#1C2236">ทางลงเขา</text>':''}
+  <g transform="translate(${px},${py-6}) rotate(${ang}) translate(-24,-28)">${van(0,0,.22)}</g>
+  <g transform="translate(372,${yAt(380)-30})"><rect x="0" y="0" width="22" height="26" rx="3" fill="#E0457B"/><path d="M6 8h10M6 13h10M6 18h6" stroke="#fff" stroke-width="2"/></g>
+  </svg>`;
+}
+
+/* ---------- ui helpers ---------- */
+function hud(){
+  $('#money').textContent = G.money;
+  $('#steps').innerHTML = STEPS.map((s,i)=>`<span class="${i===G.step?'now':i<G.step?'past':''}">${s}</span>`).join('');
+}
+function page(scene, body){ $('#app').innerHTML = `<div class="scene">${scene}</div>${body}`; scrollTo(0,0); }
+
+/* ---------- 1 build ---------- */
+function intro(){
+  hud();
+  page(garage(), `<div class="panel"><h2>ร้านต้องมีรถส่งของ</h2>
+  <p style="margin-top:0">ยุค 5G ออร์เดอร์ล้นร้าน ครูเจให้เงินทุน ${BUDGET} บาทมาประกอบรถส่งของไฟฟ้า รถเปล่าโครงพร้อมตัวถังราคา ${CHASSIS.p} บาท หนัก ${CHASSIS.w} กก. รถรวมของบรรทุกหนักได้ไม่เกิน ${GVW} กก.</p>
+  <p>เธอต้องเลือกแบตเตอรี่ มอเตอร์ ต่อระบบขับเคลื่อน คำนวณระยะวิ่ง แล้วรับงานส่งของที่รถไหว วางแผนชาร์จ และติดระบบช่วยขับขี่ ทุกการตัดสินใจมีผลต่อกัน รถที่เก่งงานหนึ่งอาจแพ้อีกงาน</p>
+  <p class="muted">ตัวเลขในเกมเป็นค่าสมมติที่รักษาลักษณะตามหนังสือ เตรียมเครื่องคิดเลขไว้ด้วย</p>
+  <div class="foot"><span class="left"></span><button class="btn" id="go">เข้าอู่</button></div></div>`);
+  $('#go').onclick = build;
+}
+
+function build(){
+  if(GB.online && !build._r){ build._r = 1; GB.newRun(); }   // เริ่มรอบใหม่ที่เซิร์ฟเวอร์ทุกครั้งที่เริ่มเล่น
+  G.step=0; hud();
+  const draw = () => {
+    const c=cost(), w=carW(), over=c>BUDGET, heavy=w>GVW-50;
+    page(garage(), `<div class="panel"><h2>เลือกแบตเตอรี่</h2>
+    <div class="opts3">${Object.entries(BAT).map(([k,b])=>`<button class="opt ${G.bat===k?'sel':''}" data-b="${k}"><b><span class="sw" style="background:${b.c}"></span>${b.n}</b><small>${b.d}</small>
+      <span class="spec"><span>ราคา/ก้อน</span>${b.p}<span>หนัก/ก้อน</span>${b.w} กก.<span>พลังงาน/ก้อน</span>${b.e} kWh</span></button>`).join('')}</div>
+    <div class="counter"><span>จำนวนก้อน</span><button id="dn" aria-label="ลด">−</button><b id="nn">${G.n}</b><button id="up" aria-label="เพิ่ม">+</button><span class="muted">(2–10 ก้อน)</span></div></div>
+    <div class="panel"><h2>เลือกมอเตอร์</h2><div class="opts3">${Object.entries(MOT).map(([k,m])=>`<button class="opt ${G.mot===k?'sel':''}" data-m="${k}"><b>${m.n}</b><small>${m.d}</small><span class="spec"><span>ราคา</span>${m.p}<span>หนัก</span>${m.w} กก.</span></button>`).join('')}</div></div>
+    <div class="panel"><h2>ใบสรุปรถ</h2><div class="sheet">
+      <span>ราคารวม</span><span class="n" style="color:${over?'var(--bad)':'inherit'}">${c} / ${BUDGET} บาท</span>
+      <span>น้ำหนักรถเปล่า</span><span class="n">${w} กก.</span>
+      <span>บรรทุกของได้อีก</span><span class="n">${GVW-w} กก.</span>
+      <span>พลังงานแบตเตอรี่</span><span class="n">${capE()} kWh</span></div>
+      ${over?'<p class="warn">เงินไม่พอ ลดจำนวนก้อนหรือเปลี่ยนชนิด</p>':''}
+      <div class="foot"><span class="left"></span><button class="btn" id="nx" ${!G.bat||!G.mot||over?'disabled':''}>ต่อระบบขับเคลื่อน</button></div></div>`);
+    document.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>{G.bat=x.dataset.b;draw()});
+    document.querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>{G.mot=x.dataset.m;draw()});
+    $('#dn').onclick=()=>{G.n=Math.max(2,G.n-1);draw()}; $('#up').onclick=()=>{G.n=Math.min(10,G.n+1);draw()};
+    $('#nx').onclick=wire;
+  };
+  draw();
+}
+
+function wire(){
+  const P=[['bat','แบตเตอรี่'],['ctl','ตัวควบคุม'],['inv','อินเวอร์เตอร์'],['mot','มอเตอร์ไฟฟ้า'],['fuel','ถังน้ำมัน'],['eng','เครื่องยนต์สันดาป']].sort(()=>Math.random()-.5);
+  const BAD={fuel:'รถยนต์ไฟฟ้าแบตเตอรี่ไม่ใช้น้ำมันขับเคลื่อนหลัก',eng:'รถยนต์ไฟฟ้าใช้มอเตอร์แทนเครื่องยนต์สันดาปภายใน'};
+  const HINT=['ต้นทางต้องเก็บพลังงานไฟฟ้าไว้','ไฟจากแบตเตอรี่ต้องถูกควบคุมก่อน','ไฟฟ้ากระแสตรงต้องถูกแปลงเป็นกระแสสลับก่อนถึงมอเตอร์','ปลายทางต้องเปลี่ยนไฟฟ้าเป็นการหมุนล้อ'];
+  const ORDER=['bat','ctl','inv','mot']; let sl=[];
+  const draw=(msg='')=>{
+    page(garage(), `<div class="panel"><h2>ต่อระบบขับเคลื่อน</h2><p style="margin-top:0">เรียงชิ้นส่วนตามทางเดินของพลังงานจากที่เก็บไฟไปจนถึงล้อ ต่อผิดลำดับรถจะไม่วิ่ง</p>
+    <div class="chain">${ORDER.map((_,i)=>{const p=sl[i]?P.find(x=>x[0]===sl[i]):null;return `<div class="sk ${p?'ok':''}">${p?si(p[0])+p[1]:'?'}</div><span class="arr">›</span>`}).join('')}<div class="sk ok">${si('wheel')}ล้อ</div></div>
+    <div class="pool">${P.filter(p=>!sl.includes(p[0])).map(p=>`<button data-p="${p[0]}">${si(p[0])}${p[1]}</button>`).join('')}</div><div class="fb">${msg}</div></div>`);
+    document.querySelectorAll('[data-p]').forEach(x=>x.onclick=()=>{const id=x.dataset.p,i=sl.length;
+      if(BAD[id]) return draw('✕ '+BAD[id]);
+      if(id!==ORDER[i]) return draw('✕ ยังไม่ใช่ '+HINT[i]);
+      sl.push(id); if(sl.length<4) return draw('✓ ถูกต้อง');
+      draw('✓ ระบบขับเคลื่อนพร้อม'); setTimeout(predict,1100);});
+  };
+  draw();
+}
+
+/* ---------- 2 predict ---------- */
+function predict(){
+  G.step=1; G.money = BUDGET - cost(); hud();
+  const w=carW();
+  page(garage(), `<div class="panel"><h2>คำนวณระยะวิ่งก่อนทดลองขับ</h2>
+  <p style="margin-top:0">ทดลองขับบนทางราบ ไม่บรรทุกของ วิศวกรของอู่ให้สูตรมา</p>
+  <div class="formula">อัตราใช้ไฟ (kWh ต่อ กม.) = 0.05 + น้ำหนักรวม (กก.) ÷ 10,000${G.mot==='l'?'<br>มอเตอร์ใหญ่: คูณผลลัพธ์ด้วย 1.1':''}<br>ระยะวิ่ง (กม.) = พลังงานแบตเตอรี่ ÷ อัตราใช้ไฟ</div>
+  <div class="sheet"><span>น้ำหนักรถเปล่า</span><span class="n">${w} กก.</span><span>พลังงานแบตเตอรี่</span><span class="n">${capE()} kWh</span></div>
+  <p>รถคันนี้วิ่งได้ประมาณกี่กิโลเมตร</p>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input type="number" id="pr" inputmode="decimal" placeholder="0"><span class="f">กม.</span><button class="btn" id="t">ทดลองขับ</button></div>
+  <div class="fb" id="fb"></div></div>`);
+  $('#t').onclick=()=>{ const v=parseFloat($('#pr').value); if(!(v>0)){ $('#fb').textContent='ใส่ตัวเลขระยะทางก่อน'; return; }
+    G.pred=v; G.real=realRange(); const err=Math.abs(v-G.real)/G.real; G.p1 = H5(err<=.1?1:err<=.25?.5:0);
+    const r = G.rate = rate(w);
+    $('#fb').innerHTML = `ระยะจริง <b>${G.real.toFixed(0)} กม.</b> เธอทาย ${v} กม. คลาดเคลื่อน ${(err*100).toFixed(0)}% ${G.p1===1?'✓ แม่นมาก':G.p1?'ใกล้เคียง':'✕ ห่างไปมาก'}
+      <br><span style="font-family:Sarabun,sans-serif">วิธีคิด: 0.05 + ${w} ÷ 10,000 = ${(0.05+w/10000).toFixed(3)}${G.mot==='l'?' × 1.1 = '+r.toFixed(3):''} kWh/กม. แล้ว ${capE()} ÷ ${r.toFixed(3)} = ${G.real.toFixed(0)} กม.</span>
+      <div class="foot"><span class="left"></span><button class="btn" id="nx">ไปรับงาน</button></div>`;
+    $('#t').disabled=true; $('#nx').onclick=jobs; };
+}
+
+/* ---------- 3 jobs ---------- */
+function jobs(){
+  G.step=2; hud();
+  const draw=()=>{
+    const all = JOBS.every(j=>G.jobs[j.id]);
+    page(garage(), `<div class="panel"><h2>งานส่งของวันนี้</h2>
+    <p style="margin-top:0">แต่ละงานเริ่มด้วยแบตเต็ม รับงานที่รถไม่ไหวแล้วแบตหมดกลางทาง ต้องจ่ายค่ารถลาก 100 บาท ปฏิเสธงานที่ทำได้ก็เสียรายได้</p>
+    <div class="formula" style="font-size:.9rem">น้ำหนักรวม = รถเปล่า ${carW()} กก. + ของบรรทุก<br>ไฟที่ใช้ = ระยะทาง × อัตราใช้ไฟ (จากสูตรเดิม)<br>ทางขึ้นเขา: ใช้ไฟเพิ่ม น้ำหนักรวม × 0.004 kWh ตอนลงเขาเบรกชาร์จคืนได้สูงสุด 60% ของที่ใช้ขึ้น</div>
+    <div class="sheet"><span>แบตเตอรี่</span><span class="n">${capE()} kWh</span><span>มอเตอร์</span><span class="n">${MOT[G.mot].n}</span></div>
+    ${JOBS.map(j=>`<div class="job"><span class="ji" style="background:${j.c}">${si(j.i,'#fff')}</span><span style="flex:1"><b>${j.n}</b>
+      <span class="meta"><span>ระยะ ${j.km} กม.</span><span>ของหนัก ${j.kg} กก.</span><span>${j.hill?'มีทางขึ้นลงเขา':'ทางราบ'}</span><span>ค่าจ้าง ${j.pay} บาท</span></span>
+      <span class="tog"><button class="y ${G.jobs[j.id]==='y'?'on':''}" data-j="${j.id}" data-v="y">รับงาน</button><button class="n ${G.jobs[j.id]==='n'?'on':''}" data-j="${j.id}" data-v="n">ปฏิเสธ</button></span></span></div>`).join('')}
+    <div class="foot"><span class="left"></span><button class="btn" id="go" ${all?'':'disabled'}>ออกส่งของ</button></div></div>`);
+    document.querySelectorAll('[data-j]').forEach(x=>x.onclick=()=>{G.jobs[x.dataset.j]=x.dataset.v;draw()});
+    $('#go').onclick=()=>{ G.queue = JOBS.filter(j=>G.jobs[j.id]==='y'); G.jobRes=[]; nextDrive(); };
+  };
+  draw();
+}
+function nextDrive(){ const j=G.queue.shift(); if(!j) return jobSummary(); drive(j); }
+function drive(j){
+  hud();
+  const f = feasible(j), g=carW()+j.kg, E=capE();
+  if(carW()+j.kg>GVW || (j.hill&&g>MOT[G.mot].climb)){
+    G.money-=100; G.jobRes.push({j,ok:false,why:f.why});
+    page(roadSvg(j,0), `<div class="panel"><h2>${j.n}</h2><p class="warn">✕ ออกรถไม่ได้: ${f.why} เสียค่าปรับ 100 บาท</p><div class="foot"><span class="left"></span><button class="btn" id="nx">ต่อไป</button></div></div>`);
+    $('#nx').onclick=nextDrive; return;
+  }
+  const flatE = j.km*rate(g), climbE = j.hill? g*0.004 : 0;
+  let x=0, held=false, regenGot=0, done=false, last=null;
+  page(roadSvg(j,0), `<div class="panel"><h2>${j.n}</h2>
+    <div class="batt">${si('bat')}<div class="m"><i id="bm" style="width:100%"></i></div><span id="bp">100%</span></div>
+    ${j.hill?'<p class="muted" style="margin:8px 0">ตอนลงเขา กดค้างปุ่มเบรกชาร์จคืน ยิ่งกดนานยิ่งได้ไฟกลับมาก</p><button class="btn hold" id="rg">กดค้าง เบรกชาร์จคืน</button>':''}
+    <div class="fb" id="fb"></div></div>`);
+  if(j.hill){ const b=$('#rg'); ['pointerdown','pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,e=>{e.preventDefault();held=ev==='pointerdown';b.classList.toggle('on',held)})); b.addEventListener('contextmenu',e=>e.preventDefault()); }
+  const tick = t => {
+    if(done) return; const dt = last?Math.min((t-last)/1000,.25):0; last=t;
+    x = Math.min(1, x + dt/6);
+    if(j.hill && x>.5 && held) regenGot = Math.min(climbE*.6, regenGot + climbE*.6*(dt/6)/.5);
+    const used = flatE*x + climbE*Math.min(x,.5)/.5 - regenGot;
+    const left = Math.max(0, E-used), pct = left/E*100;
+    $('.scene').innerHTML = roadSvg(j,x);
+    $('#bm').style.width=pct+'%'; $('#bm').style.background=pct<20?'var(--bad)':'var(--ok)'; $('#bp').textContent=pct.toFixed(0)+'%';
+    if(used>=E){ done=true; G.money-=100; G.jobRes.push({j,ok:false,why:`แบตหมดที่ระยะ ${(x*j.km).toFixed(0)} กม. ${f.why}`});
+      $('#fb').innerHTML=`<span style="color:var(--bad)">✕ แบตหมดกลางทาง ต้องเรียกรถลาก 100 บาท</span><div class="foot"><span class="left"></span><button class="btn" id="nx">ต่อไป</button></div>`; $('#nx').onclick=nextDrive; return; }
+    if(x>=1){ done=true; G.money+=j.pay; G.earned+=j.pay; G.jobRes.push({j,ok:true,why:`เหลือแบต ${pct.toFixed(0)}%${j.hill?` ได้ไฟคืนจากการเบรก ${regenGot.toFixed(1)} kWh`:''}`});
+      $('#fb').innerHTML=`<span style="color:var(--ok)">✓ ส่งสำเร็จ ได้ค่าจ้าง ${j.pay} บาท</span><div class="foot"><span class="left"></span><button class="btn" id="nx">ต่อไป</button></div>`; $('#nx').onclick=nextDrive; hud(); return; }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+function jobSummary(){
+  let right=0;
+  const rows = JOBS.map(j=>{ const f=feasible(j), took=G.jobs[j.id]==='y', good=took===f.ok; if(good) right++;
+    const r = G.jobRes.find(x=>x.j===j);
+    return `<div class="res"><span class="mk" style="background:${good?'var(--ok)':'var(--bad)'}">${good?'✓':'✕'}</span><span><b>${j.n}</b><br>
+      <span class="muted">เธอ${took?'รับงาน':'ปฏิเสธ'} ${took?(r.ok?'ส่งสำเร็จ':'ไม่สำเร็จ')+' ('+r.why+')':''}<br>คำตอบที่ควรเป็น: ${f.ok?'รับได้':'ควรปฏิเสธ'} เพราะ${f.why}</span></span></div>`; }).join('');
+  G.p2 = H5(right/3);
+  page(garage(), `<div class="panel"><h2>สรุปงานส่งของ</h2>${rows}
+    <p class="f" style="margin-top:10px">ตัดสินใจถูก ${right} จาก 3 งาน</p>
+    <div class="foot"><span class="left"></span><button class="btn" id="nx">ไปสถานีชาร์จ</button></div></div>`);
+  $('#nx').onclick=()=>charge(0);
+}
+
+/* ---------- 4 charging ---------- */
+const ST = [
+  {n:'เครื่องชาร์จกระแสสลับที่ร้าน',kw:7,pr:4,wait:0,dc:false},
+  {n:'สถานีชาร์จกระแสตรง ปั๊มใกล้ร้าน',kw:50,pr:8,wait:0,dc:true},
+  {n:'สถานีชาร์จกระแสตรงกำลังสูง ในห้าง',kw:120,pr:10,wait:25,dc:true}
+];
+const CASES = [
+  {t:'ส่งงานรอบเช้าเสร็จ แบตเหลือ 20% ต้องชาร์จให้ถึง 70% เพื่อออกส่งงานรอบบ่ายภายใน 40 นาที',from:.2,to:.7,limit:40,hot:false},
+  {t:'กลางวันอากาศร้อนจัด แบตร้อน ชาร์จกระแสตรงได้ช้าลงครึ่งหนึ่ง แบตเหลือ 60% ต้องเต็ม 100% ก่อนเปิดร้านพรุ่งนี้ (อีก 10 ชั่วโมง)',from:.6,to:1,limit:600,hot:true}
+];
+function chTime(s,c){ const E=capE(), need=(c.to-c.from)*E; let p=s.kw; if(c.hot&&s.dc) p/=2; let min=need/p*60;
+  if(c.to>.8){ const top=(c.to-.8)*E; min += top/p*60*.5; } return Math.round(min + s.wait); }
+function charge(i){
+  G.step=3; hud(); const c=CASES[i];
+  page(garage(), `<div class="panel"><h2>วางแผนชาร์จ ${i+1}/2</h2><div class="news">${c.t}</div>
+    <div class="sheet"><span>แบตเตอรี่รถเธอ</span><span class="n">${capE()} kWh</span></div>
+    <p class="muted" style="margin:8px 0 0">ข้อควรรู้: เวลาชาร์จขึ้นกับความจุแบตเตอรี่ กำลังชาร์จ อุณหภูมิ และระดับแบตที่เหลือ ช่วงเกิน 80% จะชาร์จช้าลง</p>
+    <div class="opts3" style="grid-template-columns:1fr">${ST.map((s,k)=>`<button class="opt" data-s="${k}"><b>${si('plug')} ${s.n}</b><span class="spec" style="grid-template-columns:repeat(6,auto)"><span>กำลัง</span>${s.kw} kW<span>ค่าไฟ</span>${s.pr} บาท/kWh<span>รอคิว</span>${s.wait} นาที</span></button>`).join('')}</div>
+    <p class="muted" style="margin:10px 0 0">เลือกที่ทันเวลาและประหยัดที่สุด</p><div class="fb" id="fb"></div></div>`);
+  document.querySelectorAll('[data-s]').forEach(x=>x.onclick=()=>{
+    const pick=+x.dataset.s, E=capE(), need=(c.to-c.from)*E;
+    const info = ST.map((s,k)=>({k,min:chTime(s,c),cost:Math.round(need*s.pr)}));
+    const ok = info.filter(r=>r.min<=c.limit).sort((a,b)=>a.cost-b.cost);
+    const best = ok.length?ok[0].k:info.sort((a,b)=>a.min-b.min)[0].k;
+    const good = pick===best; G.ch[i]=good?1:0; (G.chPick = G.chPick || [])[i] = pick;   // เก็บที่ชาร์จที่เลือก ให้เซิร์ฟเวอร์ตรวจ
+    document.querySelectorAll('[data-s]').forEach(y=>y.disabled=true);
+    G.money -= info.find(r=>r.k===pick).cost; hud();
+    $('#fb').innerHTML = `${good?'<span style="color:var(--ok)">✓ ตัดสินใจคุ้มที่สุด</span>':'<span style="color:var(--bad)">✕ ยังไม่ใช่ทางที่ดีที่สุด</span>'}
+      <div class="tw"><table><thead><tr><th>สถานี</th><th>เวลา</th><th>ค่าไฟ</th><th>ทันไหม</th></tr></thead><tbody>${ST.map((s,k)=>{const r=info.find(z=>z.k===k);return `<tr style="${k===best?'font-weight:600':''}"><td>${s.n}</td><td>${r.min} นาที</td><td>${r.cost} บาท</td><td>${r.min<=c.limit?'ทัน':'ไม่ทัน'}</td></tr>`}).join('')}</tbody></table></div>
+      <div class="foot"><span class="left"></span><button class="btn" id="nx">${i?'ไปติดระบบช่วยขับขี่':'สถานการณ์ต่อไป'}</button></div>`;
+    $('#nx').onclick=()=> i?sensors():charge(1);
+  });
+}
+
+/* ---------- 5 sensors ---------- */
+const SEN = {
+  cpu:{n:'คอมพิวเตอร์ส่วนกลาง',p:100,d:'ประมวลผลข้อมูลจากเซนเซอร์ทุกตัว แล้วช่วยตัดสินใจ'},
+  cam:{n:'กล้องวิดีโอ',p:80,d:'มองเห็นภาพ อ่านเส้นถนน ป้ายจราจร สีไฟ'},
+  ultra:{n:'เซนเซอร์อัลตราโซนิก',p:80,d:'วัดระยะสิ่งกีดขวางใกล้ ๆ รอบตัวรถ'},
+  radar:{n:'เรดาร์',p:80,d:'วัดระยะและความเร็วรถคันหน้าได้ไกล แม้ในหมอกหรือฝน'}
+};
+const SIT = [
+  {t:'ถอยรถเข้าซอยแคบหน้าบ้านลูกค้า มีเสาไฟอยู่ข้างหลัง',need:'ultra',freq:'ทุกวัน'},
+  {t:'ขับขึ้นเขาตอนเช้า หมอกลงหนา มองไม่เห็นรถคันหน้า',need:'radar',freq:'เกือบทุกวัน'},
+  {t:'วิ่งทางหลวง ต้องอ่านเส้นแบ่งช่องจราจรและป้าย',need:'cam',freq:'เดือนละครั้ง'}
+];
+function sensors(){
+  G.step=4; hud(); const BUD=270;
+  const draw=()=>{
+    const c=[...G.sens].reduce((a,k)=>a+SEN[k].p,0);
+    page(garage(), `<div class="panel"><h2>ติดระบบช่วยขับขี่</h2>
+      <p style="margin-top:0">งบอัปเกรด ${BUD} บาท ไม่พอซื้อทุกอย่าง ดูจากเส้นทางประจำของร้านแล้วเลือกให้คุ้ม</p>
+      <div class="news">${SIT.map(s=>`${s.t} (${s.freq})`).join('<br>')}</div>
+      <div class="opts3">${Object.entries(SEN).map(([k,s])=>{const sel=G.sens.has(k);return `<button class="opt ${sel?'sel':''}" data-k="${k}" ${!sel&&c+s.p>BUD?'disabled':''}><b>${si(k)} ${s.n}</b><small>${s.d}</small><span class="spec"><span>ราคา</span>${s.p}</span></button>`}).join('')}</div>
+      <div class="foot"><span class="left">ใช้ ${c} / ${BUD}</span><button class="btn" id="go">ทดสอบบนถนนจริง</button></div></div>`);
+    document.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{const k=x.dataset.k;G.sens.has(k)?G.sens.delete(k):G.sens.add(k);draw()});
+    $('#go').onclick=sensorTest;
+  };
+  draw();
+}
+function sensorTest(){
+  const cpu=G.sens.has('cpu');
+  const rows = SIT.map(s=>{ const has=G.sens.has(s.need), ok=cpu&&has;
+    const why = !cpu?'ไม่มีคอมพิวเตอร์ส่วนกลาง ข้อมูลจากเซนเซอร์จึงไม่ถูกประมวลผล':has?`${SEN[s.need].n} ช่วยได้`:`ต้องใช้${SEN[s.need].n}`;
+    return `<div class="res"><span class="mk" style="background:${ok?'var(--ok)':'var(--bad)'}">${ok?'✓':'✕'}</span><span><b>${s.t}</b><br><span class="muted">${why} (เกิด${s.freq})</span></span></div>`; }).join('');
+  let sp = 0; if(cpu){ sp += G.sens.has('ultra')?.5:0; sp += G.sens.has('radar')?.5:0; }
+  G.p3 = H5(.25*G.ch[0] + .25*G.ch[1] + .5*sp);
+  page(garage(), `<div class="panel"><h2>ผลทดสอบระบบช่วยขับขี่</h2>${rows}
+    <p class="muted" style="margin-top:10px">ทางเลือกที่คุ้มที่สุด: คอมพิวเตอร์ส่วนกลาง + อัลตราโซนิก + เรดาร์ เพราะใช้กับสถานการณ์ที่เกิดบ่อย</p>
+    <div class="foot"><span class="left"></span><button class="btn" id="nx">สรุปด่าน</button></div></div>`);
+  $('#nx').onclick=finale;
+}
+
+/* ---------- 6 finale ---------- */
+function finale(){
+  G.step=5; hud();
+  if(GB.online) GB.answer('garage', 'plan', { bat: G.bat, n: G.n, mot: G.mot, pred: G.pred, jobs: G.jobs, ch: G.chPick || [], sens: [...G.sens] });   // เซิร์ฟเวอร์คิดคะแนนจากตัวเลือกทั้งหมด
+  const total = G.p1+G.p2+G.p3, score = Math.round(total*2)/2, stars = total>=2.6?3:total>=1.8?2:total>=1?1:0; GB.auto(score);
+  page(garage(), `<div class="panel" style="text-align:center"><div class="stars">${[0,1,2].map(i=>`<span class="${i<stars?'':'off'}">★</span>`).join('')}</div>
+    <div class="big">${score}/3</div>
+    <div class="sheet" style="text-align:left;margin-top:12px"><span>ประกอบรถและคำนวณระยะ</span><span class="n">${G.p1}/1</span><span>เลือกรับงาน</span><span class="n">${G.p2.toFixed(2)}/1</span><span>วางแผนชาร์จและเซนเซอร์</span><span class="n">${G.p3.toFixed(2)}/1</span></div>
+    <p>รายได้ค่าส่งของ ${G.earned} บาท สัตว์เลี้ยงได้อาหาร ${Math.round(G.earned/10)} แต้ม</p></div>
+  <div class="panel"><h2>กิจกรรม 1.2 ยากแค่ไหนกว่าจะได้ใช้รถยนต์ไฟฟ้า</h2>
+    <p style="margin-top:0">จากที่เธอประกอบและใช้รถมาทั้งวัน การจะได้ใช้รถยนต์ไฟฟ้าจริงต้องเจอเรื่องยากอะไรบ้าง ตอบให้ครบทั้งด้านเศรษฐกิจ สังคม และสิ่งแวดล้อม พร้อมยกตัวอย่างจากในเกม</p>
+    <textarea id="ans" placeholder="พิมพ์คำตอบของเธอ"></textarea>
+    <div class="foot"><span class="left muted" id="msg"></span><button class="btn" id="send">ส่งให้ครู</button></div></div>
+  <div class="foot"><span class="left"></span><button class="btn alt" id="again">เล่นใหม่</button></div>`);
+  $('#send').onclick=async()=>{ if($('#ans').value.trim().length<40){ $('#msg').textContent='ตอบให้ครบ 3 ด้าน อย่างน้อยด้านละ 1 ประโยค'; return; } $('#send').disabled=true; $('#msg').textContent='กำลังส่ง...'; try{ await GB.submit('w12',{text:$('#ans').value}); await GB.complete(); $('#msg').textContent='ส่งแล้ว'; }catch(e){ $('#send').disabled=false; $('#msg').textContent='ส่งไม่สำเร็จ ลองอีกครั้ง'; } };
+  $('#again').onclick=()=>{ build._r = 0; G={money:BUDGET,bat:null,n:6,mot:null,step:0,pred:null,real:0,p1:0,p2:0,p3:0,jobs:{},jobRes:[],ch:[],sens:new Set(),earned:0}; intro(); };
+}
+
+intro();
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script id="fitjs">(function(){
+  const mq = () => innerWidth > 900 && innerHeight > 540;
+  document.body.classList.add('fitg');
+  const app = document.getElementById('app');
+  if(!app) return;
+  let busy = false, raf = 0;
+  const over = c => c.scrollHeight > c.clientHeight + 2;
+  function splitPanel(panel, L, R){
+    // move trailing children of an oversized panel into a continuation panel in R
+    const cont = document.createElement('div'); cont.className = panel.className + ' fcont';
+    R.insertBefore(cont, R.firstChild);
+    let guard = 0;
+    while(over(L) && panel.children.length > 1 && guard++ < 200){ cont.insertBefore(panel.lastElementChild, cont.firstChild); }
+    if(!cont.children.length) cont.remove();
+  }
+  function build(){
+    if(!mq()){ unwrap(); return; }
+    const kids = [...app.children];
+    if(kids.length===1 && kids[0].classList.contains('fstage')) { fitZoom(); return; }
+    busy = true;
+    const stage = document.createElement('div'); stage.className = 'fstage';
+    const L = document.createElement('div'), R = document.createElement('div'); L.className = R.className = 'fcol';
+    stage.append(L, R); app.appendChild(stage);
+    const vis = kids.filter(k => k.matches('.scene,.mapbox'));
+    // when a level shows a working visual (drawing sheet, lever, chart...) plus the decorative room scene, hide the decoration so the working visual can be large
+    let deco = null; if(vis.length > 1){ deco = vis.shift(); deco.classList.add('fhide'); L.appendChild(deco); }
+    const rest = kids.filter(k => !vis.includes(k) && !k.matches('.dlg'));
+    kids.filter(k => k.matches('.dlg')).forEach(d => app.appendChild(d));
+    vis.forEach(v => L.appendChild(v)); rest.forEach(r => R.appendChild(r));
+    const items = rest.slice();
+    const arrange = () => {
+      const place = (k, mini) => { vis.forEach(v => v.classList.toggle('fmini', mini)); items.forEach((it,i) => (i<k?L:R).appendChild(it)); };
+      const cost = () => Math.max(L.scrollHeight, R.scrollHeight);
+      let best = null;
+      for(const mini of (vis.length?[false,true]:[false])){
+        for(let k=0;k<=items.length;k++){
+          if(!vis.length && (k===0 || k===items.length) && items.length>1) continue;
+          place(k, mini); const c = cost() + (mini?40:0);
+          if(!best || c < best.c) best = {k, mini, c};
+        }
+      }
+      if(best) place(best.k, best.mini);
+    };
+    if(vis.some(v => v.classList.contains('fsolo'))){ items.forEach(it => R.appendChild(it)); } else arrange();
+    if(over(L) && !R.children.length){ const lastP=[...L.children].filter(x=>!vis.includes(x)).pop(); if(lastP) splitPanel(lastP, L, R); }
+    busy = false; fitZoom(); busy = true;
+    if(!vis.some(v => v.classList.contains('fsolo')) && [...stage.children].some(c => c.classList.contains('scroll'))){ [...stage.children].forEach(c=>c.classList.remove('scroll')); arrange(); busy=false; fitZoom(); busy=true; }
+    if(!R.children.length){ R.remove(); stage.classList.add('one'); }
+    busy = false;
+    fitZoom();
+  }
+  function unwrap(){
+    const st = app.querySelector(':scope > .fstage'); if(!st) return;
+    busy = true;
+    st.querySelectorAll('.fcont').forEach(c => { const prev = c.closest('.fcol').previousElementSibling; const p = prev && prev.lastElementChild; if(p) [...c.children].forEach(n => p.appendChild(n)); c.remove(); });
+    [...st.querySelectorAll(':scope > .fcol > *')].forEach(n => { n.classList.remove('fmini','fhide'); app.insertBefore(n, st); }); st.remove(); busy = false;
+  }
+  function fitZoom(){
+    const st = app.querySelector(':scope > .fstage'); if(!st) return;
+    st.style.zoom = 1; st.style.height = ''; [...st.children].forEach(c => c.classList.remove('scroll'));
+    const avail = app.clientHeight - 24;
+    let z = 1;
+    for(let i=0;i<5;i++){
+      st.style.zoom = z; st.style.height = z<1 ? (avail / z) + 'px' : '';
+      const room = avail / z, need = Math.max(...[...st.children].map(c => c.scrollHeight));
+      if(need <= room + 2) break;
+      const nz = Math.max(0.72, z * room / need);
+      if(Math.abs(nz - z) < 0.005){ z = nz; break; }
+      z = nz;
+    }
+    st.style.zoom = z; st.style.height = z<1 ? (avail / z) + 'px' : '';
+    [...st.children].forEach(c => { if(over(c)) c.classList.add('scroll'); });
+  }
+  let tmr = 0, lastNeed = -1;
+  const refit = () => { const st = app.querySelector(':scope > .fstage'); if(!st) return;
+    const need = Math.max(...[...st.children].map(c => c.scrollHeight)) + '|' + st.style.zoom;
+    if(need === lastNeed) return; fitZoom(); lastNeed = Math.max(...[...st.children].map(c => c.scrollHeight)) + '|' + st.style.zoom; };
+  new MutationObserver(muts => {
+    if(busy) return;
+    if(muts.some(m => m.target === app && m.type === 'childList')){ cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { lastNeed = -1; build(); }); return; }
+    const relevant = muts.some(m => { const t = m.target.nodeType === 1 ? m.target : m.target.parentElement; return t && !t.closest('.scene,.mapbox,#map,svg'); });
+    if(!relevant) return;
+    clearTimeout(tmr); tmr = setTimeout(refit, 350);
+  }).observe(app, {childList:true, subtree:true});
+  addEventListener('resize', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { unwrap(); build(); }); });
+  if(document.readyState !== 'loading') build(); else addEventListener('DOMContentLoaded', build);
+})();
+</script><!--fitjs-->
+
+<script>window.GB = (function(){
+  const LV = 2;
+  // ===== Supabase (ฉบับทดลอง): แทน google.script.run =====
+  const CFG = window.LAB_CONFIG || {};
+  const sb = (window.supabase && CFG.SUPABASE_URL) ? window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY) : null;
+  const online = !!sb;
+  const LAB = new URL('../', location.href).href;           // หน้าหลักของระบบทดลอง (ปุ่ม "แผนที่")
+  const rpc = async (name, args) => { const { data, error } = await sb.rpc(name, args); if(error) throw new Error(error.message); return data; };
+  const call = async (fn, arg) => {
+    if(!online) throw new Error('offline');
+    const a = arg || {};
+    switch(fn){
+      case 'game_me':   return { base: LAB };
+      case 'game_load': { const c = await rpc('game_load', { p_level: a.p_level }); c.base = LAB; return c; }
+      case 'game_save':
+        if(a.p_state !== undefined) await rpc('game_save_state', { p_level: a.p_level, p_state: a.p_state });
+        // คะแนนจากหน้าเว็บ (p_auto) ไม่ถูกใช้: เซิร์ฟเวอร์คิดจากคำตอบที่ตรวจเองแล้ว
+        if(a.p_auto !== undefined) return rpc('game_score', { p_level: a.p_level });
+        return { ok: true };
+      case 'game_submit':   return rpc('game_submit_part', { p_level: a.p_level, p_part: a.p_part, p_content: a.p_content });
+      case 'game_complete': return rpc('game_complete', { p_level: a.p_level });
+      case 'game_hint':     return rpc('game_hint', { p_level: a.p_level, p_peek: !!a.p_peek });
+      case 'game_answer':   return rpc('game_answer', { p_level: a.p_level, p_mission: a.p_mission, p_item: a.p_item, p_answer: a.p_answer });
+      case 'game_new_run':  return rpc('game_new_run', { p_level: a.p_level });
+      case 'game_file':     return '';
+      case 'game_market': case 'game_buy': throw new Error('market_soon');
+      default: throw new Error('unknown ' + fn);
+    }
+  };
+  const ERR = { market_soon:'ตลาดนัดผลงานยังไม่เปิดในระบบทดลอง', too_short:'งานสั้นเกินไป เขียนเพิ่มอีกนิด', bad_item:'ข้อนี้ไม่มีในระบบ ลองโหลดหน้าใหม่', not_open:'ด่านนี้ยังไม่เปิดนะ รอคาบของด่านนี้ก่อน', not_allowed:'ยังไม่ได้เข้าสู่ระบบ หรือบัญชีนี้ใช้เล่นไม่ได้ กด "กลับแผนที่" แล้วเข้าสู่ระบบด้วยบัญชีโรงเรียน', state_too_big:'ข้อมูลใหญ่เกินไป ลองใช้รูปน้อยลง', content_too_big:'งานที่ส่งใหญ่เกินไป ลองใช้รูปน้อยลง', file_too_big:'รูปใหญ่เกินไป', student_not_found:'ยังไม่มีชื่อในระบบ เข้าหน้าฟาร์มสัตว์เลี้ยงกรอกข้อมูลก่อนนะ', own_product:'ซื้อผลงานตัวเองไม่ได้นะ', already_bought:'ซื้อชิ้นนี้ไปแล้ว', not_enough_coins:'เหรียญไม่พอ', comment_short:'เขียนคำแนะนำให้ยาวขึ้นอีกนิด', not_found:'ไม่พบผลงานนี้ ลองรีเฟรชตลาด' };
+  const errText = e => { const m = String((e && e.message) || e || ''); const k = Object.keys(ERR).find(x => m.indexOf(x) >= 0); return k ? ERR[k] : ('เชื่อมต่อไม่สำเร็จ' + (m && m!=='offline' ? ' (' + m.replace(/^Error:\s*/,'').slice(0,90) + ')' : '')); };
+  let ctx = null, base = '', timer = null, pend = null;
+  const css = document.createElement('style');
+  css.textContent = `.gb-home{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:50;display:flex;align-items:center;gap:6px;border-radius:40px;padding:10px 16px;background:#fff;color:#1E88E5;font-family:Mitr,sans-serif;font-size:.95rem;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.18);border:2px solid #1E88E5}
+  .gb-toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translate(-50%,-150%);z-index:80;background:#1C2236;color:#fff;font-family:Mitr,sans-serif;border-radius:14px;padding:10px 16px;max-width:90vw;transition:transform .3s;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+  .gb-toast.on{transform:translate(-50%,0)}
+  .gb-wall{position:fixed;inset:0;z-index:90;background:rgba(10,16,34,.75);display:grid;place-items:center;padding:20px}
+  .gb-wall>div{background:#fff;color:#1C2236;border-radius:20px;padding:20px;max-width:420px;text-align:center;font-family:Sarabun,sans-serif}
+  .gb-wall h2{font-family:Mitr,sans-serif;font-weight:500;margin:0 0 6px}
+  .gb-wall a{display:inline-block;margin-top:12px;background:#1E88E5;color:#fff;border-radius:12px;padding:10px 18px;text-decoration:none;font-family:Mitr,sans-serif}
+  .gb-load{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:rgba(10,16,34,.35);opacity:0;pointer-events:none;transition:opacity .15s}
+  .gb-load.on{opacity:1;pointer-events:auto}
+  .gb-load>div{background:#fff;color:#1C2236;border-radius:18px;padding:18px 24px;display:flex;align-items:center;gap:14px;font-family:Mitr,sans-serif;font-size:1rem;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .gb-spin{width:34px;height:34px;border-radius:50%;border:4px solid #DCEEFF;border-top-color:#1E88E5;animation:gbspin .8s linear infinite;flex:none}
+  .gb-chip{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translate(-50%,150%);z-index:85;display:flex;align-items:center;gap:8px;background:#1C2236;color:#fff;border-radius:20px;padding:6px 14px 6px 8px;font-family:Mitr,sans-serif;font-size:.85rem;transition:transform .2s}
+  .gb-chip.on{transform:translate(-50%,0)}
+  .gb-chip .gb-spin{width:16px;height:16px;border-width:3px;border-color:rgba(255,255,255,.3);border-top-color:#fff}
+  .gb-retry{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:92;display:none;align-items:center;gap:10px;background:#FDE3E8;color:#9A1F33;border:2px solid #E04256;border-radius:14px;padding:8px 10px 8px 14px;font-family:Mitr,sans-serif;font-size:.92rem;box-shadow:0 6px 18px rgba(0,0,0,.18);max-width:92vw}
+  .gb-retry.on{display:flex}
+  .gb-retry button{border:0;border-radius:10px;padding:6px 12px;background:#E04256;color:#fff;font:inherit;cursor:pointer}
+  @keyframes gbspin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.gb-spin{animation-duration:2s}}
+  @media print{.gb-home,.gb-toast,.gb-wall,.gb-load,.gb-chip{display:none!important}}`;
+  document.head.appendChild(css);
+  const toastEl = document.createElement('div'); toastEl.className = 'gb-toast'; toastEl.setAttribute('role','status');
+  document.body.appendChild(toastEl);
+  const loadEl = document.createElement('div'); loadEl.className = 'gb-load'; loadEl.setAttribute('role','alert'); loadEl.setAttribute('aria-live','assertive');
+  loadEl.innerHTML = '<div><span class="gb-spin" aria-hidden="true"></span><span class="gb-lt">กำลังโหลด...</span></div>';
+  const chipEl = document.createElement('div'); chipEl.className = 'gb-chip'; chipEl.setAttribute('role','status');
+  chipEl.innerHTML = '<span class="gb-spin" aria-hidden="true"></span><span class="gb-ct">กำลังบันทึก...</span>';
+  const retryEl = document.createElement('div'); retryEl.className = 'gb-retry'; retryEl.setAttribute('role','alert');
+  retryEl.innerHTML = '<span class="gb-rt">ส่งงานไม่สำเร็จ</span><button type="button">ลองส่งอีกครั้ง</button>';
+  document.body.append(loadEl, chipEl, retryEl);
+  const failed = new Map(); let needComplete = false;
+  function showRetry(msg){ retryEl.querySelector('.gb-rt').textContent = msg; retryEl.classList.add('on'); }
+  retryEl.querySelector('button').onclick = async () => {
+    retryEl.classList.remove('on');
+    const jobs = [...failed.entries()]; failed.clear();
+    for(const [part, content] of jobs){ try{ await submit(part, content); }catch(e){ return; } }
+    if(needComplete){ needComplete = false; await complete(); }
+  };
+  let nLoad = 0, loadT = 0, nChip = 0, chipT = 0;
+  function busy(msg){ nLoad++; loadEl.querySelector('.gb-lt').textContent = msg || 'กำลังโหลด...'; clearTimeout(loadT); loadT = setTimeout(() => { if(nLoad>0) loadEl.classList.add('on'); }, 150);
+    return () => { nLoad = Math.max(0, nLoad-1); if(!nLoad){ clearTimeout(loadT); loadEl.classList.remove('on'); } }; }
+  function bg(msg){ nChip++; chipEl.querySelector('.gb-ct').textContent = msg || 'กำลังบันทึก...'; clearTimeout(chipT); chipT = setTimeout(() => { if(nChip>0) chipEl.classList.add('on'); }, 250);
+    return () => { nChip = Math.max(0, nChip-1); if(!nChip){ clearTimeout(chipT); chipEl.classList.remove('on'); } }; }
+  async function withBusy(msg, fn){ const done = busy(msg); try{ return await fn(); } finally { done(); } }
+  async function withBg(msg, fn){ const done = bg(msg); try{ return await fn(); } finally { done(); } }
+  let tt;
+  function toast(t){ toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toastEl.classList.remove('on'), 3200); }
+  function homeBtn(){
+    if(!base || document.querySelector('.gb-home')) return;
+    const a = document.createElement('a'); a.className = 'gb-home'; a.href = base + '?game=hub'; a.target = '_top'; a.textContent = '‹ แผนที่';
+    document.body.appendChild(a);
+  }
+  function wall(title, text){
+    const w = document.createElement('div'); w.className = 'gb-wall';
+    w.innerHTML = `<div><h2>${title}</h2><p>${text}</p>${base?`<a href="${base}?game=hub" target="_top">กลับแผนที่</a>`:''}</div>`;
+    document.body.appendChild(w);
+  }
+  async function walk(v, fn){
+    if(typeof v === 'string') return fn(v);
+    if(Array.isArray(v)){ const o = []; for(const x of v) o.push(await walk(x, fn)); return o; }
+    if(v && typeof v === 'object'){ const o = {}; for(const k of Object.keys(v)) o[k] = await walk(v[k], fn); return o; }
+    return v;
+  }
+  const upCache = new Map(), downCache = new Map();
+  // ไม่ใช้ Google Drive: รูปเล็กเก็บในงานตรง ๆ รูปใหญ่ย่อก่อน
+  const up = obj => walk(obj, async s => {
+    if(s.slice(0,11) !== 'data:image/') return s;
+    if(s.length <= 15000) return s;
+    if(upCache.has(s)) return upCache.get(s);
+    const small = await tiny(s); upCache.set(s, small); return small;
+  });
+  const tiny = d => new Promise(res => { const im = new Image(); im.onload = () => { const k = Math.min(1, 240/Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width*k)); c.height = Math.max(1, Math.round(im.height*k)); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height); res(c.toDataURL('image/jpeg', .5)); }; im.onerror = () => res(''); im.src = d; });
+  const down = obj => walk(obj, async s => {
+    if(s.slice(0,6) !== 'gfile:') return s;
+    if(downCache.has(s)) return downCache.get(s);
+    try{ const d = await call('game_file', { p_id: s.slice(6) }); downCache.set(s, d); upCache.set(d, s); return d; }catch(e){ return ''; }
+  });
+  async function init(){
+    if(!online) return null;
+    const done = busy('กำลังเปิดด่าน...');
+    try{
+      ctx = await call('game_load', { p_level: LV });
+      base = ctx.base || ''; homeBtn();
+      if(ctx.state) ctx.state = await down(ctx.state);
+      if(ctx.prev) ctx.prev = await down(ctx.prev);
+      done(); return ctx;
+    }catch(e){
+      done();
+      try{ const me = await call('game_me', {}); base = me.base || ''; }catch(_){}
+      wall('ยังเข้าด่านนี้ไม่ได้', errText(e)); return null;
+    }
+  }
+  async function flush(){
+    if(!online || pend === null) return;
+    const st = pend; pend = null;
+    try{ await withBg('กำลังบันทึกงาน...', async () => call('game_save', { p_level: LV, p_state: await up(st) })); }catch(e){ toast('บันทึกไม่สำเร็จ: ' + errText(e)); }
+  }
+  function save(state){ if(!online) return; pend = state; clearTimeout(timer); timer = setTimeout(flush, 1500); }
+  let auto = async function(score){
+    if(!online) return null;
+    try{ return await withBg('กำลังบันทึกคะแนน...', () => call('game_save', { p_level: LV, p_auto: score })); }catch(e){ toast('บันทึกคะแนนไม่สำเร็จ: ' + errText(e)); return null; }
+  };
+  async function submit(part, content){
+    if(!online) return { offline: true };
+    try{ const r = await withBusy('กำลังส่งงานให้ครู...', async () => call('game_submit', { p_level: LV, p_part: part, p_content: await up(content) })); failed.delete(part); if(!failed.size) retryEl.classList.remove('on'); toast('ส่งงานให้ครูแล้ว'); return r; }
+    catch(e){ failed.set(part, content); needComplete = true; showRetry('ส่งงานไม่สำเร็จ: ' + errText(e)); throw e; }
+  }
+  async function complete(){
+    if(!online) return { offline: true };
+    try{
+      await flush();
+      if(failed.size){ needComplete = true; return null; }
+      const r = await withBusy('กำลังบันทึกว่าผ่านด่าน...', () => call('game_complete', { p_level: LV }));
+      if(r && r.ok){
+        if(r.awarded) toast('ส่งครบตรงเวลา! ได้แต้มจิตอาสา 1 แต้ม');
+        else if(r.first && !r.ontime && r.due_at) toast('ส่งครบแล้ว แต่เลยกำหนด จึงไม่ได้แต้มจิตอาสา');
+        else if(r.first) toast('บันทึกว่าผ่านด่านแล้ว');
+      }
+      return r;
+    }catch(e){ needComplete = true; showRetry('บันทึกการผ่านด่านไม่สำเร็จ: ' + errText(e)); return null; }
+  }
+  async function hint(peek){ if(!online) return null; try{ return peek ? await call('game_hint', { p_level: LV, p_peek: true }) : await withBusy('ครูเจกำลังคิดคำใบ้...', () => call('game_hint', { p_level: LV, p_peek: false })); }catch(e){ return null; } }
+  window.addEventListener('beforeunload', () => { if(pend !== null) flush(); });
+  window.addEventListener('error', e => { try{ toast('เกิดข้อผิดพลาด: ' + (e.message||'ไม่ทราบสาเหตุ') + ' (ส่งภาพหน้าจอให้ครูได้)'); }catch(_){} });
+  window.addEventListener('unhandledrejection', e => { const m=String((e.reason&&e.reason.message)||e.reason||''); if(m && m!=='offline') try{ toast('เกิดข้อผิดพลาด: ' + m); }catch(_){} });
+  // ส่งคำตอบแรกของแต่ละข้อให้เซิร์ฟเวอร์ตรวจ (คะแนนจริงมาจากตรงนี้) · ส่งไม่สำเร็จจะลองใหม่อัตโนมัติ
+  const ansQ = [];
+  async function answer(mid, qid, value){
+    if(!online || (ctx && ctx.teacher)) return;
+    ansQ.push({ p_level: LV, p_mission: mid, p_item: qid, p_answer: value });
+    if(ansQ.length === 1) drain();
+  }
+  async function drain(){
+    while(ansQ.length){
+      try{ await call('game_answer', ansQ[0]); ansQ.shift(); }
+      catch(e){ toast('ส่งคำตอบไม่สำเร็จ กำลังลองใหม่...'); await new Promise(r => setTimeout(r, 3000)); }
+    }
+  }
+  async function newRun(){ if(!online || (ctx && ctx.teacher)) return; try{ await withBg('เริ่มรอบใหม่...', () => call('game_new_run', { p_level: LV })); }catch(e){ toast('เริ่มรอบใหม่ไม่สำเร็จ: ' + errText(e)); } }
+  const _auto = auto;
+  auto = async function(){ while(ansQ.length) await new Promise(r => setTimeout(r, 200)); return _auto(null); };   // รอคำตอบส่งครบก่อนขอคะแนน
+  const api = (fn, arg, msg) => withBusy(msg || 'กำลังโหลด...', () => call(fn, arg));
+  return { init, save, flush, get auto(){ return auto; }, answer, newRun, submit, complete, hint, toast, api, errText, busy, bg, online: !!online, ctx: () => ctx, level: LV };
+})();
+</script>
+<script id="kjh">(function(){
+const HINTS = {"1": [["ตลาดอุปกรณ์", ["อ่านข่าวประจำยุคให้ดี มันแอบบอกว่าลูกค้าเริ่มทำอะไรได้แล้ว", "จำไว้: 1G โทรด้วยเสียง, 2G ส่งข้อความสั้น, 3G เว็บและวิดีโอคอล, 4G ไลฟ์และแอป, 5G อุปกรณ์จำนวนมากพร้อมกัน ของที่เกินยุคซื้อไปก็ใช้ไม่ได้"]], ["สรุปวันนี้|ผลการลงทุน", ["ดูบรรทัดลูกค้าที่ติดต่อร้านไม่ได้ นั่นแหละสิ่งที่ควรลงทุนในยุคหน้า"]], ["ลูกค้า.*ครัว|ครัว", ["แตะลูกค้าเพื่อลงเตา รอสุก แล้วแตะเตาสีเขียวเพื่อเสิร์ฟ อย่าปล่อยให้แถบความอดทนแดง", "ลูกค้าสีจาง ๆ มีกากบาท คือช่องทางที่ร้านยังไม่มี จำไว้แล้วไปซื้ออุปกรณ์นั้นในยุคหน้า"]], ["ยุคหน้า", ["ลองคิดว่าเครือข่ายเร็วขึ้นอีก หน่วงน้อยลงอีก ลูกค้าจะสั่งแบบไหน ครัวจะเปลี่ยนยังไง ตอบพร้อมเหตุผลนะ"]]], "2": [["เลือกแบตเตอรี่|เลือกมอเตอร์", ["ไม่มีรถที่เก่งทุกงาน ลองดูงานส่งของในใจก่อน แล้วออกแบบให้รถรับได้อย่างน้อย 2 งาน", "ลิเทียมไอออนเบาและเก็บไฟได้มากต่อก้อน แต่แพง ส่วนมอเตอร์เล็กขึ้นเขาไม่ไหวถ้ารถรวมของหนักเกิน 550 กก."]], ["ต่อระบบขับเคลื่อน", ["ไฟเดินแบบนี้: ที่เก็บไฟ → คุมไฟ → แปลงไฟกระแสตรงเป็นกระแสสลับ → เปลี่ยนเป็นการหมุน"]], ["คำนวณระยะวิ่ง", ["ทำทีละขั้น หาอัตราใช้ไฟก่อน แล้วค่อยเอาพลังงานแบตไปหาร", "ตัวอย่าง รถหนัก 420 กก.: 0.05 + 420 ÷ 10,000 = 0.092 แล้ว 12 ÷ 0.092 ≈ 130 กม. ของเธอเปลี่ยนตัวเลขเอาเองนะ"]], ["งานส่งของวันนี้", ["แต่ละงานบวกน้ำหนักของเข้าไปก่อน แล้วคิดไฟที่ใช้ เทียบกับแบตที่มี", "งานขึ้นเขาใช้ไฟเพิ่ม น้ำหนักรวม × 0.004 แต่ได้คืนตอนลงเขาสูงสุด 60% ถ้าน้ำหนักรวมเกินพิกัดก็ปฏิเสธได้เลย"]], ["วางแผนชาร์จ", ["คิดเวลาแต่ละที่ก่อน: ไฟที่ต้องเติม ÷ กำลังชาร์จ × 60 = นาที บวกเวลารอคิวด้วย", "ตัดที่ไม่ทันเวลาออกก่อน แล้วเลือกที่ถูกที่สุดในที่เหลือ ถ้าไม่รีบ ชาร์จช้ามักถูกกว่า"]], ["ระบบช่วยขับขี่", ["ดูว่าเหตุการณ์ไหนเกิดบ่อยที่สุด ลงทุนกับเรื่องนั้นก่อน", "เซนเซอร์ทุกตัวต้องมีตัวประมวลผลกลาง ไม่งั้นข้อมูลไม่มีใครอ่าน"]], ["กิจกรรม 1.2", ["เล่าจากสิ่งที่เจอในเกม: ราคาแบต ระยะวิ่ง สถานีชาร์จ เวลาชาร์จ และผลต่อสิ่งแวดล้อม ครบ 3 ด้านนะ"]]], "3": [["พยากรณ์", ["เทียบวันพุธที่ฝนตกกับวันอังคารและพฤหัส ฝนทำให้ยอดขายเปลี่ยนไปกี่เปอร์เซ็นต์", "ฝนตกยอดเพิ่มราว 20% วันหยุดยาวเพิ่มราว 30% จากวันเดียวกันของสัปดาห์ปกติ"]], ["สั่งวัตถุดิบ", ["ของที่ต้องสั่ง = ที่พยากรณ์ − ของค้างที่ยังใช้ได้ แล้วเผื่อของเสียของผู้ขายด้วย", "ป้าแดงถูกแต่ของเสียเยอะและบางวันส่งไม่ครบ ถ้าสั่งป้าแดงต้องสั่งเผื่อ ส่วนของเมื่อวานต้องใช้วันนี้ ไม่งั้นทิ้ง"]], ["ตรวจรับ", ["ผักเสียใบเหลืองคล้ำ มีจุดน้ำตาล มะเขือเทศเสียสีคล้ำมีรอยช้ำ อย่าคัดของดีทิ้งนะ"]], ["\\[MAP\\]", ["เลือกหลายหมุดที่อยู่ทางเดียวกัน แล้วส่งด้วยรถคันเดียว ประหยัดกว่า", "หมุดวงแดงใกล้หมดเวลา ให้ไรเดอร์ไปก่อน ที่ยังมีเวลารวมหลายจุดให้รถไฟฟ้า ลดมลพิษ"]], ["แดชบอร์ด", ["ดูว่าด้านไหนต่ำสุด แล้วคิดว่าพรุ่งนี้จะแก้ที่การพยากรณ์ การสั่งของ หรือการจัดรถ"]], ["กิจกรรมท้ายบท", ["ยกตัวอย่างจากสิ่งที่เจอจริงใน 3 ด่าน เป็นเรื่อง ๆ อย่าเขียนลอย ๆ"]]], "4": [["กล้องวงจรปิด", ["ลองหยุดภาพทุก 5 วินาที ดูว่าใครยืนเฉย ใครเดินไกล มีอะไรกองเกิน", "จุดซ่อนบางจุด: ช่วงต้นมีคนยืนรอเตา, ห้องเก็บของมุมซ้ายบนล้นตลอด, ช่วงท้ายดูว่าใครไปล้างจาน"]], ["จัดผังครัว", ["วางอุปกรณ์ตามลำดับงาน ตู้เย็น → โต๊ะเตรียม → เตา → จุดเสิร์ฟ ให้ติดกันที่สุด", "เตาต้องติดแถบส้มด้านบน จุดเสิร์ฟอยู่แถวล่าง ลองวางเตาแถวสองตรงกลาง แล้วเอาของอื่นมาล้อม"]], ["สัมภาษณ์หาต้นเหตุ", ["คนที่อยู่ใกล้ปัญหาที่สุดคือคนที่จับออร์เดอร์ทุกวัน ไม่ใช่เจ้าของร้าน และอย่าลืมแนะนำตัวก่อน"]], ["ลุงชัย|พี่ต้น|น้องเบียร์|ป้าศรี", ["ถามให้เล่าก่อน แล้วถาม 'เพราะอะไร' กับเรื่องที่เพิ่งได้ยิน", "ถาม 'ใช่ไหม' ได้คำตอบสั้น เสียโควตาเปล่า เรื่องที่เพิ่งปลดล็อกใหม่มักพาไปหาต้นเหตุ"]], ["กระดานสืบสวน", ["ต้นเหตุคือการ์ดที่ไม่มีอะไรมาก่อนมัน โยงจากต้นเหตุ → สิ่งที่ตามมา → ลูกค้ารอนาน การ์ดความคิดเห็นใช้เป็นสาเหตุไม่ได้"]], ["เขียนสรุปต้นเหตุ", ["ต้นเหตุควรตอบได้ว่าทำไมออร์เดอร์ถึงครัวช้า หลักฐานต้องเป็นข้อเท็จจริงจากคนที่เห็นกับตา"]], ["สัมภาษณ์คนจริง", ["คำถามปลายเปิดลงท้ายด้วย อย่างไร อะไรบ้าง เพราะอะไร หรือขึ้นต้นว่า เล่าให้ฟังหน่อย"]]], "5": [["บันทึกการสัมภาษณ์", ["ข้อเท็จจริงคือสิ่งที่เกิดขึ้นจริง นับหรือเห็นได้ เช่น ลูกค้ารอ 15 นาที ส่วนความคิดเห็นมักมีคำว่า คิดว่า น่าจะ ดี แย่"]], ["กระดานสืบสวนของฉัน", ["เริ่มจากการ์ดปัญหาที่เห็น แล้วถามว่าเกิดเพราะอะไรทีละชั้น ถ้าตอบไม่ได้ แปลว่าต้องกลับไปถามเพิ่ม"]], ["ประโยคปัญหา", ["ข้อจำกัดต้องสมจริง สร้างในห้องเรียนได้ด้วยงบและเวลาที่มีจริง"]], ["ประเมินแหล่งข้อมูล", ["ดู 4 อย่าง: ใครเขียน, มีหลักฐานไหม, เขียนเมื่อไร, เขียนเพื่อขายของไหม", "มีปุ่มสั่งซื้อทุกย่อหน้าคือโฆษณาแฝง ข่าวปี 2557 อาจล้าสมัย คลิปไม่ระบุชื่อคือไม่มีที่มา"]], ["แหล่งข้อมูลสำหรับปัญหา", ["ลองหาจากเว็บหน่วยงานรัฐ มหาวิทยาลัย หรือถามผู้รู้จริงในชุมชน"]], ["ระดมความคิด", ["เขียนเร็ว ๆ ไม่ต้องดี ลองเปลี่ยนวัสดุ เปลี่ยนวิธีทำงาน ใช้ดิจิทัล ทำป้าย กดต่อยอดไอเดียเพื่อนก็นับนะ"]], ["เลือกไอเดีย|ตั้งเกณฑ์|ให้คะแนน", ["ให้น้ำหนักเกณฑ์ตามข้อจำกัดในประโยคปัญหา งบน้อย ต้นทุนต้องน้ำหนักมาก"]], ["ไอเดียที่ชนะ", ["อธิบายให้โยงกับต้นเหตุตรง ๆ ว่าไอเดียนี้ทำให้ต้นเหตุหายไปอย่างไร"]]], "6": [["ช่างสร้างไม่ได้", ["ทุกแผ่นผิด 2 จุด ดู 3 อย่าง: ภาพด้านหน้ากับด้านข้างตรงกันไหม มีขนาดครบไหม กรอบชื่อแบบครบไหม", "นับจำนวนช่องในแต่ละภาพ เทียบตัวเลขความสูงระหว่างภาพ และดูว่าวาดสัดส่วนตรงกับตัวเลขไหม"]], ["ข้อ 1/3", ["F × 60 = 100 × 15 แก้สมการหา F"]], ["ข้อ 2", ["มีสองเงื่อนไข: แรง = 60 × x ÷ (90 − x) ต้องไม่เกิน 20 และระยะยก = 10 × x ÷ (90 − x) ต้องไม่น้อยกว่า 3", "ลองแทน x ทีละค่าจาก 20 ถึง 23 ดูว่าค่าไหนผ่านทั้งสองเงื่อนไข"]], ["ข้อ 3", ["ดูว่าอะไรอยู่ตรงกลาง: จุดหมุน = ประเภท 1, ของ = ประเภท 2, มือ = ประเภท 3"]], ["เขียนแบบของฉัน", ["วาดกล่องง่าย ๆ ด้วยเครื่องมือสี่เหลี่ยมก่อน แล้วใช้เส้นบอกขนาดวัดกว้าง สูง ลึก อย่าลืมเลือกมุมมองของแต่ละภาพ"]]], "7": [["จัดคิวงาน", ["ช่วงรอกาวแห้ง 30 นาที มือว่าง หางานที่ไม่ต้องใช้โครงมาทำ", "หลังทากาวประกอบโครง ใส่รอกาวแห้ง แล้วตามด้วยตัดและขัดแผ่นชั้น ส่วนป้ายชื่อเก็บไว้ทำตอนรอสีแห้ง"]], ["ความปลอดภัย", ["คิดว่างานนี้มีอะไรกระเด็น มีฝุ่น มีไอระเหย หรือมีอะไรหมุน", "เครื่องมือที่หมุนห้ามใส่ถุงมือผ้า ต้องรวบผมและพับแขนเสื้อ"]], ["แผนการสร้าง", ["แบ่งงานจากรายการชิ้นส่วนในด่าน 6 ทีละชิ้น แล้วเผื่อเวลารอแห้งด้วย"]], ["โรงงานจำลอง", ["เริ่มจากขาหรือโครงที่แตะพื้นก่อน แล้ววางแผ่นให้ชนกับขา ถ้าแผ่นลอย ระบบจะเตือนว่าไม่ได้ยึดกับโครง", "ดูรายการชิ้นส่วนจากด่าน 6 แล้วสร้างตามขนาดจริง ใช้เครื่องมือ เลือก/ย้าย ขยับชิ้นที่วางผิดได้ ถ้ากดผิดใช้ ย้อนกลับ"]]], "8": [["สืบหาจุดพัง", ["อย่าเริ่มที่ปลายทาง เลือกการทดสอบที่แบ่งวงจรเป็นสองฝั่งได้ในครั้งเดียว", "วัดแบตเตอรี่ก่อน ถ้าเต็ม ปัญหาอยู่ฝั่งใช้ไฟ ถ้าต่ำ ปัญหาอยู่ฝั่งชาร์จ"]], ["ชิ้นไหนเสีย", ["ไล่ดูทีละผล อันที่ปกติแปลว่าชิ้นนั้นและชิ้นก่อนหน้ามันดี ชิ้นที่เหลืออยู่คือผู้ต้องสงสัย"]], ["ทดสอบให้ถูกแบบ", ["ชิ้นส่วนเดียว = หน่วยย่อย, ทุกส่วนรวมกัน = ทั้งระบบ, ถามความรู้สึกคนใช้ = ผู้ใช้จริง"]], ["ห้องทดสอบเสมือน", ["ตั้งเกณฑ์จากการใช้งานจริง เช่น ชามเต็มชั้นหนักราว 8–10 กก. แล้วกดทดสอบทั้ง 3 แบบ", "ถ้าล้มง่าย ขยายฐานให้กว้างขึ้นหรือย้ายของหนักไว้ชั้นล่าง ถ้ารับน้ำหนักไม่ไหว เพิ่มขากลาง ใช้แผ่นหนาขึ้น หรือเปลี่ยนเป็นฉากเหล็ก"]]], "9": [["ต้นฉบับหล่น", ["ส่วนนำคือสิ่งที่อ่านก่อนเนื้อหา ส่วนอ้างอิงอยู่ท้ายเล่ม เนื้อเรื่องเรียงตามลำดับที่ทำงานจริง"]], ["ปากกาแดง", ["อ่านคู่กับตารางผลทดสอบ และกล่องแหล่งข้อมูลด้านบน", "หาคำชมเกินจริง ตัวเลขใหญ่ไม่มีที่มา ภาษาพูด ผลทดสอบที่อยู่ในหัวข้อออกแบบ และบรรณานุกรมที่ไม่มีปี"]], ["เขียนแก้", ["บทสรุปต้องพูดถึงข้อที่ไม่ผ่าน ส่วนประโยคชมให้เปลี่ยนเป็นผลทดสอบหรือคะแนนผู้ใช้"]], ["รายงานของฉัน", ["คัดข้อมูลจากด่าน 4 ถึง 8 มาใส่ทีละหัวข้อ บทสรุปต้องตรงกับตารางผลทดสอบ"]]], "10": [["กรรมการ", ["ดูว่ากรรมการคนนี้เป็นใคร ป้าศรีชอบเรื่องใกล้ตัว วิศวกรชอบตัวเลข น้อง ป.4 ชอบของจริงที่จับได้", "อย่าข้ามช่วง อย่าโม้ว่าผ่านทุกข้อ และดูเวลา ตัวเลือกยาวกินเวลามาก"]], ["โปสเตอร์", ["กดดูจากระยะ 2 เมตร ส่วนที่เบลอให้ขยายตัวหนังสือ", "ชื่อผลงานอย่างน้อย 60 พอยต์ เนื้อหาอย่างน้อย 20 พอยต์ ถ้าล้นกล่องให้ลากมุมขวาล่างขยาย หรือย่อข้อความ"]], ["สคริปต์", ["เขียนแบบภาษาพูด ช่วงละ 2 ถึง 3 ประโยค เริ่มจากปัญหาที่คนฟังเข้าใจได้ทันที"]], ["ส่งการนำเสนอ", ["ลิงก์คลิปต้องตั้งค่าให้ครูเปิดดูได้ ลองเปิดในหน้าต่างไม่ระบุตัวตนก่อนส่ง"]], ["ซ้อมช่วงที่", ["พูดตามสคริปต์ให้เป็นธรรมชาติ ไม่ต้องอ่านทุกคำ ดูนาฬิกา ถ้าตัวเลขแดงแปลว่าพูดยาวเกิน"]]], "11": [["วางแผนก่อนขาย", ["อย่าเดา สำรวจตลาดอย่างน้อย 1 ถึง 2 กลุ่มก่อน", "ร้านอาหารต้องมีตรารับรองก่อนถึงจะซื้อ ขายออนไลน์ด้วยขวดแก้วต้องมีบรรจุภัณฑ์ทนการขนส่ง และถ้าจะจดสิทธิบัตรขวด ต้องยื่นก่อนวางขาย"]], ["ผลการขาย", ["ดูว่ากลุ่มไหนยังซื้อน้อย แล้วกลับไปดูว่ากลุ่มนั้นต้องการอะไร"]], ["กิจกรรม 3.1", ["เลือกของใกล้ตัว แล้วบอกให้ครบ: ทำอะไรเพิ่ม เป็นวิธีแบบไหน ลูกค้ากลุ่มไหน และทำไมเขาจะยอมจ่าย"]], ["คำขอที่", ["ถามตัวเอง: เป็นผลงานสร้างสรรค์ การประดิษฐ์ เครื่องหมายแยกสินค้า ชื่อกิจการ ความลับ หรือชื่อแหล่งผลิต", "ข่าวที่เป็นข้อเท็จจริง แนวคิดที่ยังไม่ได้ทำออกมา และของที่ขายเปิดเผยไปนานแล้ว จดไม่ได้"]], ["คดีที่", ["คิดว่าสิ่งที่ถูกลอกคือส่วนไหนของสินค้า โลโก้ รูปทรง สูตร หรือชื่อร้าน แล้วจับคู่กับสิทธิ์ที่คุ้มครองส่วนนั้น"]], ["โปสเตอร์ของเธอ", ["BY = ให้เครดิต, NC = ห้ามใช้หากำไร, SA = ใช้ต่อแบบเดียวกัน, ND = ห้ามแก้"]]], "12": [["แผนเพิ่มมูลค่า", ["เลือกวิธีที่ตรงกับลูกค้ากลุ่มนั้น เช่น คนซื้อเป็นของฝากสนใจรูปลักษณ์ คนทำงานสนใจความสะดวก", "ราคาขึ้นได้เมื่อลูกค้าได้อะไรเพิ่มชัดเจน ลองเขียนว่าเขาประหยัดเวลา ประหยัดเงิน หรือสะดวกขึ้นเท่าไร"]], ["แผนคุ้มครอง", ["ชื่อและโลโก้ = เครื่องหมายการค้า, รูปทรง = สิทธิบัตรการออกแบบ, กลไก = สิทธิบัตรการประดิษฐ์หรืออนุสิทธิบัตร, คู่มือหรือรูปถ่าย = ลิขสิทธิ์ ไม่ต้องจด, สูตรลับ = ความลับทางการค้า", "นึกถึงคดีขวดในด่าน 11 ที่ยื่นหลังวางขายแล้วแพ้ เพราะไม่ถือว่าใหม่"]], ["หน้าร้าน", ["คำโปรยที่ดีบอกว่าช่วยแก้ปัญหาอะไร ไม่ใช่แค่บอกว่าสวย", "ถ้ายังไม่ได้จดทะเบียนใช้ ™ ได้ ส่วน ® ใช้ได้เฉพาะเครื่องหมายที่จดทะเบียนแล้ว"]], ["ตลาดนัด|ซื้อ", ["คำแนะนำที่ดีบอกสิ่งที่ใช้ได้จริง 1 อย่าง และสิ่งที่ปรับได้ 1 อย่าง", "อย่าซื้อแต่ของเพื่อนสนิท ครูดูคุณภาพคำแนะนำ เลือกผลงานที่เธอมีอะไรจะแนะนำจริง ๆ"]]]}, LV = '2';
+const SKIN='#E8B48C', SKIN_D='#D49A72', HAIR='#1E1A1C', HAIR_HI='#3A3236';
+function kruJ(mood='smirk'){
+  const brows = {
+    smirk:'<path d="M66 92q12-7 24-2" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M110 86q12-9 26-1" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/>',
+    wink:'<path d="M66 90q12-6 24-1" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M110 90q12-6 24 1" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/>',
+    shock:'<path d="M66 84q12-8 24-3" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M110 81q12-5 24 3" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/>',
+    laugh:'<path d="M66 88q12-8 24-2" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M110 86q12-6 24 2" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/>',
+    side:'<path d="M66 93q12-3 24 1" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M110 92q12-3 24 0" stroke="'+HAIR+'" stroke-width="5" fill="none" stroke-linecap="round"/>'
+  }[mood];
+  const eye = (cx,open=1,look=0) => `<ellipse cx="${cx}" cy="104" rx="8.5" ry="${6*open}" fill="#fff"/><circle cx="${cx+look}" cy="${104}" r="${4.6*Math.min(1,open+.2)}" fill="#2A1D18"/><circle cx="${cx+look+1.6}" cy="102.4" r="1.4" fill="#fff"/><path d="M${cx-9} ${104-6*open+1}q9-${4*open} 18 0" stroke="#2A1D18" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+  const eyes = {
+    smirk: eye(78,.62,1)+eye(122,.62,1),
+    wink: eye(78,.75,0)+'<path d="M113 106q9-7 18 0" stroke="#2A1D18" stroke-width="3" fill="none" stroke-linecap="round"/>',
+    shock: eye(78,1.15,0)+eye(122,1.15,0),
+    laugh: '<path d="M70 106q8-8 16 0" stroke="#2A1D18" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M114 106q8-8 16 0" stroke="#2A1D18" stroke-width="3" fill="none" stroke-linecap="round"/>',
+    side: eye(78,.55,3.5)+eye(122,.55,3.5)
+  }[mood];
+  const mouth = {
+    smirk:'<path d="M90 136q12 4 22-5" stroke="#8A4A3A" stroke-width="3" fill="none" stroke-linecap="round"/>',
+    wink:'<path d="M86 132q14 12 28 0" fill="#B5544A"/><path d="M90 133q10 4 20 0" fill="#fff"/>',
+    shock:'<ellipse cx="100" cy="137" rx="7" ry="9" fill="#7A3A30"/><ellipse cx="100" cy="141" rx="4" ry="3" fill="#D9776A"/>',
+    laugh:'<path d="M82 128q18 22 36 0z" fill="#7A3A30"/><path d="M86 129q14 5 28 0v2q-14 4-28 0z" fill="#fff"/><path d="M92 140q8 4 16 0" stroke="#D9776A" stroke-width="4" stroke-linecap="round"/>',
+    side:'<path d="M92 136h12q4 0 6-3" stroke="#8A4A3A" stroke-width="3" fill="none" stroke-linecap="round"/>'
+  }[mood];
+  const extra = {
+    smirk:'', wink:'<g transform="translate(150,60)"><path d="M0 -8l2.4 5.6 6 .6-4.6 4 1.4 6-5.2-3.2-5.2 3.2 1.4-6-4.6-4 6-.6z" fill="#FFD84A"/></g>',
+    shock:'<g fill="#7FC8FF"><path d="M150 72q6 10 0 14q-6-4 0-14z"/></g><path d="M40 60l-10-8M44 50l-6-12M160 50l6-12" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+    laugh:'<path d="M58 118q-3 6 3 8M142 118q3 6-3 8" stroke="#7FC8FF" stroke-width="3" fill="none" stroke-linecap="round"/>',
+    side:'<text x="150" y="56" font-family="Mitr" font-size="26" fill="#1C2236" stroke="#fff" stroke-width="3" paint-order="stroke">…</text>'
+  }[mood];
+  const arm = mood==='wink' ? `<g><path d="M150 236q12-34 26-50" stroke="#F4F6FA" stroke-width="22" stroke-linecap="round"/><rect x="166" y="160" width="26" height="24" rx="8" fill="${SKIN}"/><path d="M170 168h18M170 175h18" stroke="${SKIN_D}" stroke-width="2" stroke-linecap="round"/><rect x="164" y="140" width="10" height="26" rx="5" fill="${SKIN}" transform="rotate(-12 169 153)"/></g>` : '';
+  return `<svg viewBox="0 0 200 240" role="img" aria-label="ครูเจ">
+    <path d="M30 240q2-44 40-56h60q38 12 40 56z" fill="#F4F6FA" stroke="#C9D1DE" stroke-width="2"/>
+    <path d="M100 196v44" stroke="#C9D1DE" stroke-width="2"/><circle cx="100" cy="212" r="2.4" fill="#C9D1DE"/><circle cx="100" cy="230" r="2.4" fill="#C9D1DE"/>
+    <path d="M84 168h32v22q-16 10-32 0z" fill="${SKIN_D}"/>
+    <path d="M70 182l30 22 30-22-6-10-24 16-24-16z" fill="#FFFFFF" stroke="#C9D1DE" stroke-width="2" stroke-linejoin="round"/>
+    <ellipse cx="46" cy="110" rx="9" ry="13" fill="${SKIN}"/><ellipse cx="154" cy="110" rx="9" ry="13" fill="${SKIN}"/>
+    <path d="M48 96q0-50 52-52q52 2 52 52q0 46-28 66q-12 9-24 9t-24-9q-28-20-28-66z" fill="${SKIN}"/>
+    <path d="M98 108q-4 14 0 18q4 2 7-1" stroke="${SKIN_D}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <ellipse cx="66" cy="124" rx="9" ry="5" fill="#F09A8A" opacity=".35"/><ellipse cx="134" cy="124" rx="9" ry="5" fill="#F09A8A" opacity=".35"/>
+    ${eyes}${mouth}
+    <path d="M44 104q-6-50 26-70q16-12 34-12q30 0 44 18q16 18 10 62q-4-16-10-24q2 10-2 16q-4-14-12-20q-4 10-12 12q2-8 0-14q-8 10-20 12q4-6 2-12q-10 10-24 10q6-6 6-12q-10 8-22 8q-8 12-10 26z" fill="${HAIR}"/>
+    <path d="M70 40q16-12 36-10M118 34q18 4 26 18M60 54q8-10 18-14" stroke="${HAIR_HI}" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M80 66l-8 13M96 64l-5 15M112 64l-2 14M128 66l3 12M70 62l-10 10" stroke="${HAIR}" stroke-width="6" stroke-linecap="round"/>
+    ${brows}${extra}${arm}
+  </svg>`;
+}
+
+const OPEN = ['อ่าว ติดเหรอ ครูใบ้ให้นิดนึงนะ','ยอมแพ้แล้วเหรอ เอ้า ใบ้ให้ก็ได้','เรียกครูทำไม คิดถึงเหรอ ล้อเล่น ใบ้ให้','อืม... ครูใบ้ให้ แต่อย่าบอกใครนะ'];
+const MORE = ['ยังไม่ออกอีกเหรอ งั้นใบ้ชัด ๆ เลย','โอเค ใบ้หนักให้ อันนี้เกือบเฉลยแล้วนะ'];
+const NONE = 'หน้านี้แค่อ่านแล้วกดไปต่อได้เลย ถ้าติดตรงไหนตอนทำภารกิจ ค่อยกดเรียกครู ถ้ายังติดจริง ๆ ยกมือเรียกครูตัวจริงได้เลย';
+const OUT = 'โควตาใบ้หมดแล้วจ้า ลองคิดเองก่อน หรือปรึกษาเพื่อนข้าง ๆ ได้ แต่ห้ามลอกนะ ครูเห็นนะ';
+let left = 3; const seen = {};
+async function spend(){ if(window.GB&&GB.online){ const r=await GB.hint(); if(!r){ left=Math.max(0,left-1); return true; } left=r.left; return !r.denied; } left--; return true; }
+if(window.GB&&GB.online) GB.hint(true).then(r=>{ if(r) left=r.left; });
+function outCard(){ card.innerHTML=`<div class="kjh-row"><div class="k">${kruJ('side')}</div><div class="kjh-b">${OUT}</div></div><div class="kjh-act"><span></span><button class="kjh-ok">โอเค</button></div>`; card.querySelector('.kjh-ok').onclick=close; }
+const css = document.createElement('style');
+css.textContent = `body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
+.kjh-btn{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:50;display:flex;align-items:center;gap:6px;border:0;border-radius:40px;padding:4px 14px 4px 4px;background:linear-gradient(135deg,#1E88E5,#4FB3FF);color:#fff;font-family:Mitr,sans-serif;font-size:.95rem;box-shadow:0 6px 18px rgba(30,136,229,.45);cursor:pointer}
+.kjh-btn .f{width:44px;height:44px;border-radius:50%;background:#DCEEFF;overflow:hidden;display:block}
+.kjh-btn .f svg{width:100%;height:auto;margin-top:-2px}
+.kjh-btn .q{position:absolute;left:34px;top:-2px;width:20px;height:20px;border-radius:50%;background:#FFD84A;color:#1C2236;font-size:.8rem;display:grid;place-items:center;border:2px solid #fff}
+.kjh-back{position:fixed;inset:0;z-index:60;background:rgba(10,16,34,.45);display:none}
+.kjh-back.on{display:block}
+.kjh-card{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translate(-50%,120%);z-index:61;width:min(520px,94vw);background:linear-gradient(160deg,#1E88E5,#4FB3FF);border-radius:24px;padding:14px 14px 14px;transition:transform .3s cubic-bezier(.3,1.3,.5,1);color:#fff;font-family:Sarabun,sans-serif}
+.kjh-card.on{transform:translate(-50%,0)}
+.kjh-row{display:flex;gap:10px;align-items:flex-end}
+.kjh-row .k{width:96px;flex:none;margin-bottom:-14px}
+.kjh-b{position:relative;flex:1;background:#fff;color:#1C2236;border-radius:16px;padding:10px 14px;font-size:1rem;line-height:1.55;box-shadow:0 3px 0 rgba(0,0,0,.12);margin-bottom:10px}
+.kjh-b::after{content:"";position:absolute;left:-12px;bottom:16px;border:7px solid transparent;border-right:12px solid #fff}
+.kjh-b small{display:block;font-family:Mitr,sans-serif;color:#1E88E5;font-size:.82rem;margin-bottom:2px}
+.kjh-act{display:flex;gap:8px;align-items:center;margin-top:12px}
+.kjh-act span{flex:1;font-family:Mitr,sans-serif;font-size:.85rem;opacity:.95}
+.kjh-act button{border:0;border-radius:12px;padding:8px 14px;font-family:Mitr,sans-serif;font-size:.95rem;cursor:pointer}
+.kjh-more{background:#FFD84A;color:#1C2236}.kjh-ok{background:#fff;color:#1E88E5}
+.kjh-act button:disabled{opacity:.45;cursor:not-allowed}
+@media print{.kjh-btn,.kjh-card,.kjh-back{display:none!important}}`;
+document.head.appendChild(css);
+const btn = document.createElement('button'); btn.className='kjh-btn'; btn.type='button'; btn.setAttribute('aria-label','ขอให้ครูเจใบ้');
+btn.innerHTML = `<span class="f">${kruJ('smirk')}</span><span class="q">?</span>ขอใบ้`;
+const back = document.createElement('div'); back.className='kjh-back';
+const card = document.createElement('div'); card.className='kjh-card'; card.setAttribute('role','dialog'); card.setAttribute('aria-label','คำใบ้จากครูเจ');
+document.body.append(btn, back, card);
+function ctx(){ const app=document.getElementById('app')||document.body; const h=[...app.querySelectorAll('h2')].map(e=>e.textContent).join(' | ');
+  return h + ' || ' + (app.textContent||'').slice(0,240) + (document.getElementById('map')?' [MAP]':''); }
+function find(){ const app=document.getElementById('app')||document.body; const h2=[...app.querySelectorAll('h2')].map(e=>e.textContent).join(' | '); const list=HINTS[LV]||[];
+  for(const [re,h] of list){ try{ if(new RegExp(re).test(h2)) return {k:re,h}; }catch(e){} }
+  const c=ctx(); for(const [re,h] of list){ try{ if(/MAP|ซ้อมช่วงที่/.test(re) && new RegExp(re).test(c)) return {k:re,h}; }catch(e){} } return null; }
+function show(tier, mood, intro){
+  const f=find(); const key=f?f.k:'_';
+  let text, label='';
+  if(!f){ text=NONE; mood='smirk'; intro='ตรงนี้ยังไม่ต้องใช้คำใบ้หรอก ไม่เสียโควตานะ'; }
+  else { const t=Math.min(tier, f.h.length-1); text=f.h[t]; label = f.h.length>1 ? (t===0?'ใบ้เบา ๆ':'ใบ้หนัก') : 'คำใบ้'; seen[key]=Math.max(seen[key]??-1,t); }
+  const canMore = f && (seen[key]??-1) < f.h.length-1;
+  card.innerHTML = `<div class="kjh-row"><div class="k">${kruJ(mood)}</div><div class="kjh-b"><small>${intro}</small>${label?`<small style="color:#E08E00">${label}</small>`:''}${text}</div></div>
+    <div class="kjh-act"><span>ใบ้ได้อีก ${left} ครั้งในด่านนี้</span>${canMore?`<button class="kjh-more" ${left<=0?'disabled':''}>ใบ้อีก</button>`:''}<button class="kjh-ok">เข้าใจแล้ว</button></div>`;
+  card.querySelector('.kjh-ok').onclick=close;
+  const m=card.querySelector('.kjh-more'); if(m) m.onclick=async()=>{ if(left<=0) return; if(!(await spend())){ outCard(); return; } show((seen[key]??0)+1,'laugh',MORE[Math.floor(Math.random()*MORE.length)]); };
+}
+async function open(){
+  const f=find(); const key=f?f.k:'_';
+  back.classList.add('on'); card.classList.add('on');
+  if(f && seen[key]!==undefined){ show(seen[key],'smirk','ทวนให้อีกรอบ อันนี้ไม่นับโควตานะ'); }
+  else if(f && left<=0 && !(window.GB&&GB.online)){ card.innerHTML=`<div class="kjh-row"><div class="k">${kruJ('side')}</div><div class="kjh-b">${OUT}</div></div><div class="kjh-act"><span></span><button class="kjh-ok">โอเค</button></div>`; card.querySelector('.kjh-ok').onclick=close; }
+  else { if(f && !(await spend())){ outCard(); return; } show(0,'wink',OPEN[Math.floor(Math.random()*OPEN.length)]); }
+  setTimeout(()=>{ const b=card.querySelector('.kjh-ok'); b&&b.focus(); },50);
+}
+function close(){ back.classList.remove('on'); card.classList.remove('on'); btn.focus(); }
+btn.onclick=open; back.onclick=close; document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&card.classList.contains('on')) close(); });
+})();
+</script><!--kjh-->
+<script>GB.init();</script>
+</body>
+</html>
