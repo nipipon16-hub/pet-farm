@@ -63,6 +63,14 @@ ul.tests{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;font-size
     </div>
   </section>
 
+  <section class="card" id="growth" hidden>
+    <h2>คะแนนรวม: <span id="gTotal">0</span> / 100</h2>
+    <dl><dt>เกมร้านก๋วยเตี๋ยว</dt><dd id="gGame">0 / 70</dd><dt>สอบ</dt><dd id="gExam">0 / 30</dd></dl>
+    <div style="background:#EEF2FF;border-radius:99px;height:14px;margin:12px 0 6px;overflow:hidden">
+      <div id="gBar" style="background:var(--primary);height:100%;width:0;transition:width .4s"></div></div>
+    <p id="gNext"></p>
+  </section>
+
   <section class="card" id="points" hidden>
     <h2>แต้มของฉัน: <span id="bal">0</span> แต้ม</h2>
     <table><thead><tr><th>วันที่</th><th>รายการ</th><th style="text-align:right">แต้ม</th></tr></thead><tbody id="ledger"></tbody></table>
@@ -126,6 +134,11 @@ ul.tests{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;font-size
       <button id="btnAdd">บันทึก</button>
     </div>
     <p id="fMsg"></p>
+    <h2 style="margin-top:18px">คะแนนรวม + กรอกคะแนนสอบ (เต็ม 30)</h2>
+    <div style="overflow-x:auto"><table><thead><tr><th>นักเรียน</th><th>เกม /70</th><th>สอบ /30</th><th>รวม</th><th>ขั้น</th></tr></thead><tbody id="tScores"></tbody></table></div>
+    <p id="eMsg"></p>
+    <div class="row"><span>เกณฑ์ขั้น (คะแนนรวมขั้นต่ำ):</span><span id="tThresh" class="row"></span><button class="ghost" id="btnThresh">บันทึกเกณฑ์</button></div>
+    <p id="thMsg"></p>
     <h2 style="margin-top:18px">ผลเกมร้านก๋วยเตี๋ยว (คะแนนดีที่สุด / จำนวนครั้งที่ส่ง)</h2>
     <div style="overflow-x:auto"><table id="tGame"></table></div>
     <div class="row" style="margin-top:8px">
@@ -146,8 +159,8 @@ ul.tests{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;font-size
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=8"></script>
-<script src="api.js?v=8"></script>
+<script src="config.js?v=9"></script>
+<script src="api.js?v=9"></script>
 <script>
 const $ = id => document.getElementById(id);
 const PET = s => ['🥚', '🐣', '🐥', '🐤', '🐔', '🦚'][s] || '🥚';
@@ -168,7 +181,7 @@ function fail(msg) { $('err').textContent = msg; show('err'); }
 })();
 
 async function render(session) {
-  show('login', !session); show('me', !!session); show('tests', !!session); show('teacher', false); show('points', false); show('shop', false); show('game', false); show('show', false); show('duelCard', false);
+  show('login', !session); show('me', !!session); show('tests', !!session); show('teacher', false); show('points', false); show('shop', false); show('game', false); show('show', false); show('duelCard', false); show('growth', false);
   if (!session) return;
   try {
     const p = await LabAPI.getMyProfile();
@@ -212,6 +225,12 @@ async function render(session) {
     show('duelCard');
     const potion = (await LabAPI.getShopItems()).find(i => i.code === 'hatch_potion');
     if (p.role === 'student') {
+      const cs = await LabAPI.getMyCourseScore();
+      $('gTotal').textContent = cs.total; $('gGame').textContent = cs.game + ' / 70'; $('gExam').textContent = cs.exam + ' / 30';
+      $('gBar').style.width = Math.min(100, cs.total) + '%';
+      $('gNext').textContent = cs.next_stage == null ? '🦚 สัตว์โตเต็มที่แล้ว!'
+        : `อีก ${Math.max(0, cs.next_min - cs.total)} คะแนน สัตว์จะโตเป็นขั้น ${cs.next_stage} ${PET(cs.next_stage)}`;
+      show('growth');
       $('bal').textContent = await LabAPI.getPointBalance();
       const led = await LabAPI.getMyLedger();
       const KIND = { volunteer: 'จิตอาสา', reward: 'รางวัล', spend: 'ใช้แต้ม', adjust: 'ปรับแก้' };
@@ -245,6 +264,12 @@ async function render(session) {
       $('fStudent').innerHTML = rows.filter(r => r.role === 'student')
         .map(r => `<option value="${r.id}">${esc(r.full_name || r.email)}</option>`).join('') || '<option value="">(ยังไม่มีนักเรียนล็อกอิน)</option>';
       const studs = rows.filter(r => r.role === 'student');
+      const sc = await LabAPI.teacherScoreTable();
+      $('tScores').innerHTML = sc.map(r => `<tr><td>${esc(r.display_name)}</td><td>${r.game}</td>` +
+        `<td><input type="number" min="0" max="30" step="0.5" value="${r.exam}" data-exam="${r.student_id}" style="width:80px"></td>` +
+        `<td><b>${r.total}</b></td><td>${PET(r.pet_stage)} ${r.pet_stage}</td></tr>`).join('') || '<tr><td colspan="5">ยังไม่มีนักเรียน</td></tr>';
+      const th = await LabAPI.getThresholds();
+      $('tThresh').innerHTML = th.map(t => `<label>${PET(t.stage)} <input type="number" step="0.5" min="0" max="100" value="${t.min_score}" data-th="${t.stage}" style="width:70px"></label>`).join('');
       const att = await LabAPI.teacherGetAttempts();
       const levels = [...new Set(att.map(a => a.level_no))].sort((a, b) => a - b);
       $('tGame').innerHTML = !att.length ? '<tr><td>ยังไม่มีใครส่งงาน</td></tr>' :
@@ -326,6 +351,12 @@ async function runTests() {
   // 19) ดวลกับตัวเองเพื่อปั๊มชนะ
   r = await sb.rpc('duel', { p_opponent: user.id });
   add('ดวลกับตัวเองเพื่อปั๊มชนะ', !!r.error, r.error?.message);
+  // 20) กรอกคะแนนสอบให้ตัวเอง
+  r = await sb.rpc('teacher_set_exam_score', { p_student: user.id, p_score: 30 });
+  add('กรอกคะแนนสอบเต็มให้ตัวเอง', !!r.error || me.role === 'teacher', me.role === 'teacher' ? 'ข้าม: บัญชีนี้เป็นครู' : r.error?.message);
+  // 21) ลดเกณฑ์การโตให้ทุกขั้นเป็น 0
+  r = await sb.from('growth_thresholds').update({ min_score: 0 }).gte('stage', 1).select();
+  add('ลดเกณฑ์การโตของสัตว์เอง', !!r.error || !r.data?.length, r.error?.message);
   render((await sb.auth.getSession()).data.session);
 }
 
@@ -400,6 +431,24 @@ async function runTests() {
       $('fReason').value = 'ดวลสัตว์ สัปดาห์ ' + new Date().toLocaleDateString('th-TH') + ' อันดับ ' + rw.dataset.rank;
       $('fAmount').focus(); $('fMsg').textContent = 'ใส่จำนวนแต้มแล้วกดบันทึก';
     }
+  };
+  $('tScores').onchange = async ev => {   // แก้ช่องคะแนนสอบแล้วบันทึกทันที
+    const inp = ev.target.closest('[data-exam]'); if (!inp) return;
+    try {
+      const st = await LabAPI.teacherSetExamScore(inp.dataset.exam, parseFloat(inp.value));
+      $('eMsg').textContent = 'บันทึกคะแนนสอบแล้ว (สัตว์อยู่ขั้น ' + st + ')';
+      render(await LabAPI.getSession());
+    } catch (e) { $('eMsg').textContent = 'ไม่สำเร็จ: ' + e.message; }
+  };
+  $('btnThresh').onclick = async () => {
+    const ins = [...document.querySelectorAll('[data-th]')];
+    // บันทึกจากขั้นสูงลงต่ำเมื่อเพิ่มเกณฑ์ / ต่ำขึ้นสูงเมื่อลด เพื่อให้ผ่านกฎ "เกณฑ์ต้องเพิ่มขึ้นตามขั้น" ระหว่างทาง
+    const old = await LabAPI.getThresholds();
+    const order = ins.some((x, i) => parseFloat(x.value) > +old[i].min_score) ? ins.slice().reverse() : ins;
+    try {
+      for (const x of order) await LabAPI.teacherSetThreshold(+x.dataset.th, parseFloat(x.value));
+      $('thMsg').textContent = 'บันทึกเกณฑ์แล้ว (มีผลกับคะแนนครั้งถัดไป สัตว์ที่โตแล้วไม่ถอย)';
+    } catch (e) { $('thMsg').textContent = 'ไม่สำเร็จ: ' + e.message; }
   };
   $('btnPrice').onclick = async () => {
     try {

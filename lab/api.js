@@ -120,6 +120,36 @@
       return data; // { stars_left_today }
     },
 
+    // ===== คะแนนรวม + การเติบโต =====
+    async getMyCourseScore() {
+      const { data, error } = await sb.rpc('my_course_score');
+      if (error) throw error;
+      return data[0];
+    },
+
+    async getThresholds() {
+      const { data, error } = await sb.from('growth_thresholds').select('*').order('stage');
+      if (error) throw error;
+      return data;
+    },
+
+    async teacherScoreTable() {
+      const { data, error } = await sb.rpc('teacher_score_table');
+      if (error) throw error;
+      return data;
+    },
+
+    async teacherSetExamScore(studentId, score) {
+      const { data, error } = await sb.rpc('teacher_set_exam_score', { p_student: studentId, p_score: score });
+      if (error) throw error;
+      return data; // ขั้นสัตว์ใหม่
+    },
+
+    async teacherSetThreshold(stage, minScore) {
+      const { error } = await sb.rpc('teacher_set_threshold', { p_stage: stage, p_min: minScore });
+      if (error) throw error;
+    },
+
     // ===== ดวลสัตว์ =====
     async duel(opponentId) {
       const { data, error } = await sb.rpc('duel', { p_opponent: opponentId });
