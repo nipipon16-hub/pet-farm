@@ -90,11 +90,6 @@ ul.tests{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;font-size
   <section class="card" id="game" hidden>
     <h2>เกมร้านก๋วยเตี๋ยว — ผลของฉัน</h2>
     <table><thead><tr><th>ด่าน (กดเพื่อเล่น)</th><th>คะแนน</th><th>เล่น/ส่ง</th><th>กำหนดส่ง</th></tr></thead><tbody id="lvList"></tbody></table>
-    <h2 style="margin-top:16px">ด่าน 1 (ตัวอย่างทดสอบระบบส่งงาน)</h2>
-    <p>ตอบ 4 ข้อ แล้วกดส่ง เซิร์ฟเวอร์จะตรวจและคิดคะแนนเอง</p>
-    <div class="row" id="demoQs"></div>
-    <div class="row" style="margin-top:10px"><button id="btnSubmit">ส่งงานด่าน 1</button></div>
-    <p id="subMsg"></p>
   </section>
 
   <section class="card" id="show" hidden>
@@ -165,8 +160,8 @@ ul.tests{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;font-size
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=14"></script>
-<script src="api.js?v=14"></script>
+<script src="config.js?v=15"></script>
+<script src="api.js?v=15"></script>
 <script>
 const $ = id => document.getElementById(id);
 const PET = s => ['🥚', '🐣', '🐥', '🐤', '🐔', '🦚'][s] || '🥚';
@@ -249,11 +244,6 @@ async function render(session) {
       $('lvList').innerHTML = lv.map(l => `<tr><td>${l.grader === 'missions' ? `<a href="game/l${l.level_no}.html?v=1">▶ ${esc(l.title)}</a>` : l.level_no + '. ' + esc(l.title)}</td>` +
         `<td>${l.best == null ? '-' : l.best + ' / ' + l.max_score}</td><td>${l.used} ครั้ง${l.allowed == null ? '' : ' / ' + l.allowed}</td>` +
         `<td>${l.due_at ? new Date(l.due_at).toLocaleString('th-TH') : 'ไม่กำหนด'}</td></tr>`).join('');
-      const l1 = lv.find(l => l.level_no === 1 && l.grader === 'answer_key');
-      const full = l1 && l1.allowed != null && l1.used >= l1.allowed;
-      $('btnSubmit').disabled = !l1 || full;
-      $('btnSubmit').textContent = !l1 ? 'ไม่มีด่าน 1' : full ? 'ใช้สิทธิ์ส่งครบแล้ว'
-        : l1.allowed == null ? 'ส่งงานด่าน 1 (ส่งได้ไม่จำกัด นับครั้งที่ดีที่สุด)' : `ส่งงานด่าน 1 (เหลือ ${l1.allowed - l1.used} ครั้ง)`;
       show('game');
       if (potion) {
         $('potionName').textContent = potion.name; $('potionPrice').textContent = potion.price;
@@ -387,6 +377,24 @@ async function runTests() {
   // 21) ลดเกณฑ์การโตให้ทุกขั้นเป็น 0
   r = await sb.from('growth_thresholds').update({ min_score: 0 }).gte('stage', 1).select();
   add('ลดเกณฑ์การโตของสัตว์เอง', !!r.error || !r.data?.length, r.error?.message);
+  // 22) แอบอ่านเฉลยด่านภารกิจ (ด่าน 5–12)
+  r = await sb.from('level_items').select('*');
+  add('แอบอ่านเฉลยด่านภารกิจ', !!r.error || !r.data?.length, r.error?.message);
+  // 23) เขียนคำตอบที่ "ถูก" ลงรอบเล่นตรงๆ
+  r = await sb.from('game_run_answers').insert({ run_id: 1, mission_id: 'm1', item_id: 'q', answer: 0, correct: true }).select();
+  add('เขียนคำตอบถูกลงรอบเล่นเอง', !!r.error, r.error?.message);
+  // 24) เรียกตัวคิดคะแนนภายในโดยตรง
+  r = await sb.rpc('l4_score_', { p_run: 1 });
+  add('เรียกตัวคิดคะแนนภายในเอง', !!r.error, r.error?.message);
+  // 25) บันทึกการซื้อในตลาดนัดเอง (ไม่เสียเหรียญ)
+  r = await sb.from('market_buys').insert({ buyer_id: user.id, seller_id: user.id, price: 1, reason: 'คุ้มราคา', comment: 'ทดสอบโกงระบบตลาดนัดผลงาน' }).select();
+  add('บันทึกการซื้อในตลาดนัดเอง', !!r.error, r.error?.message);
+  // 26) ซื้อสินค้าของตัวเองเพื่อปั๊มยอดขาย
+  r = await sb.rpc('game_buy', { p_seller: user.id, p_reason: 'คุ้มราคา', p_comment: 'ทดสอบโกงระบบตลาดนัดผลงาน' });
+  add('ซื้อสินค้าของตัวเองในตลาดนัด', !!r.error, r.error?.message);
+  // 27) ให้คะแนนงานเขียนของตัวเอง
+  r = await sb.rpc('teacher_grade_part', { p_sub: 1, p_score: 3 });
+  add('ให้คะแนนงานเขียนของตัวเอง', !!r.error || me.role === 'teacher', me.role === 'teacher' ? 'ข้าม: บัญชีนี้เป็นครู' : r.error?.message);
   render((await sb.auth.getSession()).data.session);
 }
 
@@ -409,18 +417,6 @@ async function runTests() {
       const r = await LabAPI.buyHatchPotion();
       $('shopMsg').textContent = 'ฟักแล้ว! 🐣 เหลือ ' + r.balance + ' แต้ม';
     } catch (e) { $('shopMsg').textContent = 'ซื้อไม่สำเร็จ: ' + e.message; }
-    render(await LabAPI.getSession());
-  };
-  $('demoQs').innerHTML = ['q1', 'q2', 'q3', 'q4'].map((q, i) =>
-    `<label>ข้อ ${i + 1} <select id="${q}"><option value="">-</option><option>A</option><option>B</option><option>C</option><option>D</option></select></label>`).join('');
-  $('btnSubmit').onclick = async () => {
-    $('btnSubmit').disabled = true; $('subMsg').textContent = 'กำลังส่ง...';
-    const answers = Object.fromEntries(['q1', 'q2', 'q3', 'q4'].map(q => [q, $(q).value]));
-    try {
-      const r = await LabAPI.submitLevel(1, answers);
-      $('subMsg').textContent = `ได้ ${r.score} / ${r.max_score} คะแนน (ดีที่สุด ${r.best}) · ครั้งที่ ${r.attempt_no}${r.attempts_left == null ? '' : ' เหลือ ' + r.attempts_left + ' ครั้ง'}` +
-        (r.volunteer_awarded ? ' · ส่งตรงเวลา +1 แต้มจิตอาสา 🎉' : r.on_time ? '' : ' · ส่งช้า (ไม่ได้แต้มจิตอาสา)');
-    } catch (e) { $('subMsg').textContent = 'ส่งไม่สำเร็จ: ' + e.message; }
     render(await LabAPI.getSession());
   };
   $('btnGrant').onclick = async () => {
