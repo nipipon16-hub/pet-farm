@@ -645,11 +645,12 @@ intro();
       case 'game_answer':   return rpc('game_answer', { p_level: a.p_level, p_mission: a.p_mission, p_item: a.p_item, p_answer: a.p_answer });
       case 'game_new_run':  return rpc('game_new_run', { p_level: a.p_level });
       case 'game_file':     return '';
-      case 'game_market': case 'game_buy': throw new Error('market_soon');
+      case 'game_market':   return rpc('game_market', { p_room: a.p_room || '' });
+      case 'game_buy':      return rpc('game_buy', { p_seller: a.p_seller, p_reason: a.p_reason, p_comment: a.p_comment });
       default: throw new Error('unknown ' + fn);
     }
   };
-  const ERR = { market_soon:'ตลาดนัดผลงานยังไม่เปิดในระบบทดลอง', too_short:'งานสั้นเกินไป เขียนเพิ่มอีกนิด', bad_item:'ข้อนี้ไม่มีในระบบ ลองโหลดหน้าใหม่', not_open:'ด่านนี้ยังไม่เปิดนะ รอคาบของด่านนี้ก่อน', not_allowed:'ยังไม่ได้เข้าสู่ระบบ หรือบัญชีนี้ใช้เล่นไม่ได้ กด "กลับแผนที่" แล้วเข้าสู่ระบบด้วยบัญชีโรงเรียน', state_too_big:'ข้อมูลใหญ่เกินไป ลองใช้รูปน้อยลง', content_too_big:'งานที่ส่งใหญ่เกินไป ลองใช้รูปน้อยลง', file_too_big:'รูปใหญ่เกินไป', student_not_found:'ยังไม่มีชื่อในระบบ เข้าหน้าฟาร์มสัตว์เลี้ยงกรอกข้อมูลก่อนนะ', own_product:'ซื้อผลงานตัวเองไม่ได้นะ', already_bought:'ซื้อชิ้นนี้ไปแล้ว', not_enough_coins:'เหรียญไม่พอ', comment_short:'เขียนคำแนะนำให้ยาวขึ้นอีกนิด', not_found:'ไม่พบผลงานนี้ ลองรีเฟรชตลาด' };
+  const ERR = { market_self:'ซื้อสินค้าของตัวเองไม่ได้', market_bought:'ซื้อจากเพื่อนคนนี้ไปแล้ว', market_coins:'เหรียญไม่พอ', market_no_card:'ไม่พบสินค้านี้ในตลาด ลองกดรีเฟรช', market_reason:'เลือกเหตุผลก่อน', too_long:'ยาวเกินไป ตัดให้สั้นลง', too_short:'งานสั้นเกินไป เขียนเพิ่มอีกนิด', bad_item:'ข้อนี้ไม่มีในระบบ ลองโหลดหน้าใหม่', not_open:'ด่านนี้ยังไม่เปิดนะ รอคาบของด่านนี้ก่อน', not_allowed:'ยังไม่ได้เข้าสู่ระบบ หรือบัญชีนี้ใช้เล่นไม่ได้ กด "กลับแผนที่" แล้วเข้าสู่ระบบด้วยบัญชีโรงเรียน', state_too_big:'ข้อมูลใหญ่เกินไป ลองใช้รูปน้อยลง', content_too_big:'งานที่ส่งใหญ่เกินไป ลองใช้รูปน้อยลง', file_too_big:'รูปใหญ่เกินไป', student_not_found:'ยังไม่มีชื่อในระบบ เข้าหน้าฟาร์มสัตว์เลี้ยงกรอกข้อมูลก่อนนะ', own_product:'ซื้อผลงานตัวเองไม่ได้นะ', already_bought:'ซื้อชิ้นนี้ไปแล้ว', not_enough_coins:'เหรียญไม่พอ', comment_short:'เขียนคำแนะนำให้ยาวขึ้นอีกนิด', not_found:'ไม่พบผลงานนี้ ลองรีเฟรชตลาด' };
   const errText = e => { const m = String((e && e.message) || e || ''); const k = Object.keys(ERR).find(x => m.indexOf(x) >= 0); return k ? ERR[k] : 'เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง'; };
   let ctx = null, base = '', timer = null, pend = null;
   const css = document.createElement('style');
